@@ -22,6 +22,7 @@ from starlette.routing import Mount, Route
 
 from .hosted_guard import HostedMetadataGuard
 from . import catalog as _catalog
+from . import open_content as _open_content
 from .widgets import list_widget_resources, read_widget_resource, tool_ui_meta
 from . import admin_auth
 from . import admin_catalog
@@ -150,7 +151,7 @@ def _server_mode() -> str:
 
 
 SERVER_MODE = _server_mode()
-SERVICE_VERSION = os.getenv("PROMPTBANKEN_MCP_VERSION", "1.3.0")
+SERVICE_VERSION = os.getenv("PROMPTBANKEN_MCP_VERSION", "1.4.0")
 HOSTED_GUARD_MODE = os.getenv("PROMPTBANKEN_MCP_HOSTED_GUARD", "warn").strip().lower()
 logger.info("server_config mode=%s skill_count=%s", SERVER_MODE, len(repository.list_skills()))
 
@@ -357,6 +358,13 @@ _VARIANT_DIAGNOSTIC_PROPERTIES: dict[str, Any] = {
     | {"description": "profile_variant, fallback_generell or mixed."},
 }
 
+_CONTENT_STATUS_PROPERTIES: dict[str, Any] = {
+    "status": {"type": "string", "description": "ok or error."},
+    "code": {"type": "string", "description": "On error: content_unavailable, article_not_found or skill_not_found."},
+    "message": {"type": "string"},
+    "content_version": {"type": "string", "description": "Changes when the published content changes."},
+}
+
 _PUBLIC_OPEN_TOOL_NAMES = {
     "health_check",
     "get_client_routing_instructions",
@@ -367,6 +375,9 @@ _PUBLIC_OPEN_TOOL_NAMES = {
     "get_package",
     "list_package_prompts",
     "recommend_packages",
+    "search_content",
+    "get_article",
+    "get_agent_skill",
 }
 
 # Every tool on the open surface declares an outputSchema, and therefore must
@@ -1906,7 +1917,8 @@ def get_client_routing_instructions() -> dict[str, Any]:
         "I hosted-läge ska MCP-klienten inte skicka användarens uppgift, indata, dokumenttext, "
         "personuppgifter eller sekretessbelagd information till Promptbanken MCP. Använd den "
         "öppna katalogen för publik läsning: list_templates, search_templates, get_template, "
-        "list_packages, get_package, list_package_prompts och recommend_packages. Skicka bara "
+        "list_packages, get_package, list_package_prompts, recommend_packages, search_content, "
+        "get_article och get_agent_skill. Skicka bara "
         "context_keys för att välja profilvariant -- servern renderar aldrig en färdig prompt; "
         "klienten fyller i och sammanfogar prompt_text/intro_text, parameter_schema, "
         "default_bindings och binding_overrides själv, lokalt."
@@ -1922,10 +1934,12 @@ def get_client_routing_instructions() -> dict[str, Any]:
         "Superplanläge: hämta faserna med list_package_prompts('superplanlage', include_prompt_text=true) och följ dem utan att nämna fasnamn; använd inte get_template för Superplans egna faser.",
         "För flerstegsarbete: search_templates visar i packages vilka workflows en träff ingår i (workflows först). Är ett workflow tydligt rätt: starta det direkt med list_package_prompts(slug, current_step=1) och hämta steg 1 med get_template -- visa inte paketkort. list_packages(package_type='workflow') används bara när användaren vill se vilka workflows som finns eller när valet är genuint osäkert.",
         "Är behovet oklart: ställ en klargörande fråga (eller fråga efter roll). recommend_packages(role) och list_packages är för när användaren uttryckligen vill utforska vad som finns, till exempel för sin roll.",
+        "Kunskapsfråga eller AI-nyhet: search_content med några allmänna ord, välj själv bästa träffen (get_article ger mer), besvara frågan i samtalet och länka källan. Du får sammanfattning och rubriker, inte hela texten -- gissa inte resten.",
+        "Återkommande arbetssätt: search_content(kind='skill'), sedan get_agent_skill. Vill användaren arbeta så nu: include_instructions=true och följ dem i samtalet. Länka sidan, nämn versionen, installera aldrig något.",
+        "Widgetar är ett stöd, aldrig ett krav: svaret ska räcka utan widget och webbplats. Finns inget relevant: hjälp ändå.",
         "Filtret area i search_templates tar ett paket-slug från list_packages; ett okänt värde ger inga träffar och en hint.",
         "När användaren valt mall eller steg: hämta full text med get_template(template_id, context_keys) först när den ska användas.",
         "list_templates är för bläddring och är sidindelad (limit/offset). search_templates är normalvägen in.",
-        "Servern levererar bara rådata -- prompt_text/intro_text, parameter_schema, default_bindings och binding_overrides. Klienten gör all ifyllning, tolkning och sammanfogning lokalt; servern renderar aldrig en färdig prompt.",
         "Om klienten behöver användarens faktiska ärendetext ska den infogas lokalt efter riskkontroll. Skicka inte personuppgifter eller sekretess till den öppna MCP-servern.",
         "Valvet-, personliga workspace- och skrivverktyg kräver autentiserad MCP-nyckel och ska inte förväntas i den öppna connectorn.",
     ]
@@ -3255,6 +3269,175 @@ def _tool_definitions(mcp_key: str = "") -> list[dict[str, Any]]:
                 "additionalProperties": False,
             },
         },
+        {
+            "name": "search_content",
+            "description": (
+                "Search Promptbanken's published articles, guides, AI news, "
+                "reviews and agent skills. Use it for knowledge questions "
+                "('what is a skill?', 'how do I transcribe a meeting in "
+                "Copilot?'), for news, and to find a skill for a way of "
+                "working the user repeats. For a concrete task to do now, use "
+                "search_templates instead. Returns short summaries with a "
+                "link; answer the user's question yourself and cite the "
+                "relevant result. An empty query lists the latest first. "
+                "PRIVACY: send only a few general, anonymised words about the "
+                "topic -- never the user's own text, case material, personal "
+                "data or confidential information."
+            ),
+            "annotations": _public_tool_annotations("Sök artiklar, guider och skills"),
+            "_meta": _public_tool_status_meta("Söker i artiklar och skills", "Sökningen klar"),
+            "outputSchema": {
+                "type": "object",
+                "properties": {
+                    **_CONTENT_STATUS_PROPERTIES,
+                    "total_matches": {"type": "integer", "description": "How many matched, before limit."},
+                    "returned": {"type": "integer"},
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": _nullable("string")
+                                | {"description": "Slug for get_article, or for get_agent_skill when kind is skill. Null for external posts, which only have a link."},
+                                "kind": {"type": "string", "description": "article, guide, review, external or skill."},
+                                "title": {"type": "string"},
+                                "summary": _nullable("string"),
+                                "category": _nullable("string"),
+                                "date": _nullable("string"),
+                                "reading_minutes": _nullable("integer"),
+                                "version": _nullable("string") | {"description": "Published skill version."},
+                                "status": _nullable("string") | {"description": "Skill status, for example beta."},
+                                "url": {"type": "string"},
+                                "image": _nullable("string"),
+                            },
+                            "additionalProperties": True,
+                        },
+                    },
+                    "hint": _nullable("string"),
+                },
+                "additionalProperties": True,
+            },
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "A few general, anonymised words about the topic. Empty lists the latest."},
+                    "kind": {
+                        "type": "string",
+                        "enum": list(_open_content.CONTENT_KINDS),
+                        "default": "all",
+                        "description": "news is AI news; external is posts published elsewhere; skill is reusable agent skills.",
+                    },
+                    "limit": {"type": "integer", "default": _open_content.DEFAULT_LIMIT, "minimum": 1, "maximum": _open_content.MAX_LIMIT},
+                },
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "get_article",
+            "description": (
+                "Look up one published article, guide, news item or review by "
+                "the id from search_content. Returns the summary, all "
+                "headings, a short lead and the link -- not the full text, "
+                "which is read on promptbanken.se. Use it to ground an answer "
+                "and link the source; do not present the summary as the whole "
+                "article or guess what the rest says."
+            ),
+            "annotations": _public_tool_annotations("Visa en artikel eller guide"),
+            "_meta": _public_tool_status_meta("Hämtar artikeln", "Artikeln hämtad"),
+            "outputSchema": {
+                "type": "object",
+                "properties": {
+                    **_CONTENT_STATUS_PROPERTIES,
+                    "article": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {"type": "string"},
+                            "kind": {"type": "string"},
+                            "title": {"type": "string"},
+                            "summary": {"type": "string"},
+                            "category": _nullable("string"),
+                            "date": _nullable("string"),
+                            "reading_minutes": _nullable("integer"),
+                            "url": {"type": "string", "description": "Where the whole text is read."},
+                            "image": _nullable("string"),
+                            "lead": {"type": "string", "description": "The first lines, at most 400 characters."},
+                            "headings": {"type": "array", "items": {"type": "string"}},
+                            "full_text_available": {"type": "boolean", "description": "Always false: the full text is on the website."},
+                        },
+                        "additionalProperties": True,
+                    },
+                },
+                "additionalProperties": True,
+            },
+            "inputSchema": {
+                "type": "object",
+                "properties": {"slug": {"type": "string", "description": "The id from search_content."}},
+                "required": ["slug"],
+                "additionalProperties": False,
+            },
+        },
+        {
+            "name": "get_agent_skill",
+            "description": (
+                "Look up one of Promptbanken's published agent skills by the "
+                "id from search_content(kind='skill'): what it does, its "
+                "steps, what it is not for, current version and checksum, and "
+                "links. Set include_instructions=true only when the user wants "
+                "to work that way now; then follow the instructions in this "
+                "conversation. This tool never installs anything -- installing "
+                "is the user's own choice, on the linked page."
+            ),
+            "annotations": _public_tool_annotations("Visa en skill"),
+            "_meta": _public_tool_status_meta("Hämtar skillen", "Skillen hämtad"),
+            "outputSchema": {
+                "type": "object",
+                "properties": {
+                    **_CONTENT_STATUS_PROPERTIES,
+                    "skill": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {"type": "string"},
+                            "name": {"type": "string"},
+                            "tagline": {"type": "string"},
+                            "summary": {"type": "string"},
+                            "status": {"type": "string"},
+                            "version": {"type": "string"},
+                            "sha256": {"type": "string", "description": "Checksum of the downloadable package."},
+                            "audience": {"type": "array", "items": {"type": "string"}},
+                            "tasks": {"type": "array", "items": {"type": "string"}},
+                            "steps": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {"title": {"type": "string"}, "text": {"type": "string"}},
+                                    "additionalProperties": True,
+                                },
+                            },
+                            "not_for": {"type": "array", "items": {"type": "string"}},
+                            "example_prompt": _nullable("string"),
+                            "mcp": _nullable("string") | {"description": "Whether the skill needs an MCP connection."},
+                            "repository_url": _nullable("string"),
+                            "url": {"type": "string"},
+                            "download_url": {"type": "string"},
+                            "image": _nullable("string"),
+                            "instructions_available": {"type": "boolean", "description": "False when the skill needs the files in its package."},
+                            "instructions": _nullable("string"),
+                        },
+                        "additionalProperties": True,
+                    },
+                },
+                "additionalProperties": True,
+            },
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "slug": {"type": "string", "description": "The id from search_content."},
+                    "include_instructions": {"type": "boolean", "default": False},
+                },
+                "required": ["slug"],
+                "additionalProperties": False,
+            },
+        },
     ]
     for tool in tools:
         ui_meta = tool_ui_meta(tool["name"])
@@ -3309,6 +3492,20 @@ def _optional_context_keys(arguments: dict[str, Any]) -> list[str] | None:
     return context_keys
 
 
+# Läses av ChatGPT och Claude redan vid anslutning, innan något verktyg anropats.
+_SERVER_INSTRUCTIONS = (
+    "Promptbanken helps people in Swedish public service and other workplaces get everyday work done with AI. "
+    "Pick the way in yourself and start helping; do not make the user choose between tools. "
+    "A task to do now: search_templates, then get_template on the best hit, and ask its first question. "
+    "Work in several steps: list_package_prompts for the workflow. "
+    "A knowledge question or AI news: search_content, answer in your own words and link the source. "
+    "A way of working the user repeats: search_content with kind='skill', then get_agent_skill; never install anything. "
+    "Nothing relevant: help anyway, without Promptbanken. "
+    "Send only general, anonymised search words -- never the user's own text, documents, personal data or confidential "
+    "material. Answer in the user's language."
+)
+
+
 def _handle_mcp_message(
     message: dict[str, Any],
     mcp_key: str = "",
@@ -3331,6 +3528,7 @@ def _handle_mcp_message(
                 "protocolVersion": "2025-06-18",
                 "capabilities": {"tools": {}, "resources": {}},
                 "serverInfo": {"name": "promptbanken-skill-router", "version": SERVICE_VERSION},
+                "instructions": _SERVER_INSTRUCTIONS,
             },
         )
     if method in {"notifications/initialized", "notifications/cancelled"}:
@@ -3613,6 +3811,24 @@ def _handle_mcp_message(
             return _json_rpc_result(
                 request_id, _mcp_content_result(_recommend_packages_payload(role), tool_name)
             )
+        if tool_name == "search_content":
+            query, kind = arguments.get("query", ""), arguments.get("kind", "all")
+            limit = arguments.get("limit", _open_content.DEFAULT_LIMIT)
+            if (
+                not isinstance(query, str)
+                or kind not in _open_content.CONTENT_KINDS
+                or type(limit) is not int
+                or not 1 <= limit <= _open_content.MAX_LIMIT
+            ):
+                return _json_rpc_error(request_id, -32602, "Invalid search_content arguments")
+            return _json_rpc_result(request_id, _mcp_content_result(search_content(query, kind, limit), tool_name))
+        if tool_name in {"get_article", "get_agent_skill"}:
+            slug = arguments.get("slug")
+            include_instructions = arguments.get("include_instructions", False)
+            if not isinstance(slug, str) or not slug or not isinstance(include_instructions, bool):
+                return _json_rpc_error(request_id, -32602, f"Invalid {tool_name} arguments")
+            payload = get_article(slug) if tool_name == "get_article" else get_agent_skill(slug, include_instructions)
+            return _json_rpc_result(request_id, _mcp_content_result(payload, tool_name))
         return _json_rpc_error(request_id, -32601, "Tool not found")
     return _json_rpc_error(request_id, -32601, "Method not found")
 
@@ -4596,6 +4812,47 @@ def recommend_packages(role: str) -> dict[str, Any]:
     Present the top 3-5 first; the rest only if the user asks for more."""
     logger.info("tool_call name=recommend_packages")
     return _recommend_packages_payload(role)
+
+
+def _with_content_usage(tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
+    if payload["status"] == "error":
+        outcome = "error" if payload["code"] == "content_unavailable" else "not_found"
+    else:
+        outcome = "empty" if payload.get("total_matches") == 0 else "success"
+    track_usage_event(
+        event_type="mcp_tool_called",
+        outcome=outcome,
+        result_count=payload.get("total_matches"),
+        metadata={"service": "open", "tool_name": tool_name},
+    )
+    return payload
+
+
+@mcp.tool()
+def search_content(query: str = "", kind: str = "all", limit: int = _open_content.DEFAULT_LIMIT) -> dict[str, Any]:
+    """Search Promptbanken's published articles, guides, AI news, reviews and
+    agent skills. Returns short summaries with links. Send only general,
+    anonymised words about the topic, never the user's own text."""
+    logger.info("tool_call name=search_content")
+    if kind not in _open_content.CONTENT_KINDS or not 1 <= limit <= _open_content.MAX_LIMIT:
+        raise ValueError("Invalid search_content arguments")
+    return _with_content_usage("search_content", _open_content.search_content(query, kind, limit))
+
+
+@mcp.tool()
+def get_article(slug: str) -> dict[str, Any]:
+    """Look up one published article, guide, news item or review: summary,
+    headings, a short lead and the link -- not the full text."""
+    logger.info("tool_call name=get_article")
+    return _with_content_usage("get_article", _open_content.get_article(slug))
+
+
+@mcp.tool()
+def get_agent_skill(slug: str, include_instructions: bool = False) -> dict[str, Any]:
+    """Look up one published agent skill: what it does, its steps, version and
+    links, and on request its instructions. Never installs anything."""
+    logger.info("tool_call name=get_agent_skill")
+    return _with_content_usage("get_agent_skill", _open_content.get_agent_skill(slug, include_instructions))
 
 
 if __name__ == "__main__":

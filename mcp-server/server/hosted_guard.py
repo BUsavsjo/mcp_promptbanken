@@ -46,6 +46,9 @@ class HostedMetadataGuard:
             "deactivate_package",
             "copy_template_to_valvet",
             "recommend_packages",
+            "search_content",
+            "get_article",
+            "get_agent_skill",
         }
         self.allowed_tool_args = {
             "list_skills": set(),
@@ -78,6 +81,9 @@ class HostedMetadataGuard:
             "deactivate_package": {"area"},
             "copy_template_to_valvet": {"template_id", "confirm"},
             "recommend_packages": {"role"},
+            "search_content": {"query", "kind", "limit"},
+            "get_article": {"slug"},
+            "get_agent_skill": {"slug", "include_instructions"},
         }
 
     def inspect_body(self, body: bytes) -> dict[str, Any] | None:
@@ -226,6 +232,15 @@ class HostedMetadataGuard:
             role = arguments.get("role")
             if not isinstance(role, str) or not role:
                 return {"reason": "invalid_role", "method": method, "tool": tool_name, "id": request_id}
+        elif tool_name == "search_content":
+            if not all(isinstance(arguments.get(key, ""), str) for key in ("query", "kind")) or not isinstance(
+                arguments.get("limit", 1), int
+            ):
+                return {"reason": "invalid_search_content_arguments", "method": method, "tool": tool_name, "id": request_id}
+        elif tool_name in ("get_article", "get_agent_skill"):
+            slug = arguments.get("slug")
+            if not isinstance(slug, str) or not slug or not isinstance(arguments.get("include_instructions", False), bool):
+                return {"reason": "invalid_slug", "method": method, "tool": tool_name, "id": request_id}
         elif tool_name == "search_templates":
             for key in ("query", "role", "area", "risk_level"):
                 value = arguments.get(key)

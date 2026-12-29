@@ -21,6 +21,8 @@ _ALLOWED_CONTEXT_KEYS = frozenset({"generell", "kommun", "skola", "företag", "f
 _ALLOWED_TOOL_METADATA = frozenset(
     {"list_prompts", "search_prompts", "get_prompt", "list_packages", "get_package", "list_package_prompts"}
 )
+# Verktygen från 1.4.0 räknas per verktygsnamn i stället för per händelsetyp.
+_ALLOWED_TOOL_NAMES = frozenset({"search_content", "get_article", "get_agent_skill"})
 _ALLOWED_PACKAGE_TYPES = frozenset({"collection", "workflow"})
 _SAFE_SLUG = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 
@@ -70,6 +72,10 @@ def _safe_metadata(metadata: dict[str, Any] | None) -> dict[str, Any]:
     tool = metadata.get("tool")
     if isinstance(tool, str) and tool in _ALLOWED_TOOL_METADATA:
         safe["tool"] = tool
+
+    tool_name = metadata.get("tool_name")
+    if isinstance(tool_name, str) and tool_name in _ALLOWED_TOOL_NAMES:
+        safe |= {"service": "open", "tool_name": tool_name}
 
     package_type = metadata.get("package_type")
     if isinstance(package_type, str) and package_type in _ALLOWED_PACKAGE_TYPES:

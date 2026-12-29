@@ -30,8 +30,8 @@ class OpenContractSnapshotTests(unittest.TestCase):
         cls.reviewed = {tool["name"]: tool for tool in snapshot["tools"]}
         cls.served = {tool["name"]: tool for tool in _tool_definitions_for_profile("public")}
 
-    def test_served_version_is_1_3_0(self) -> None:
-        self.assertEqual(SERVICE_VERSION, "1.3.0")
+    def test_served_version_is_1_4_0(self) -> None:
+        self.assertEqual(SERVICE_VERSION, "1.4.0")
 
     def test_snapshot_is_the_served_version(self) -> None:
         self.assertEqual(self.version, SERVICE_VERSION)

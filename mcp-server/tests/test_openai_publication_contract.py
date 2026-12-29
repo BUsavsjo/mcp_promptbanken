@@ -32,6 +32,9 @@ PUBLIC_TOOLS = {
     "get_package",
     "list_package_prompts",
     "recommend_packages",
+    "search_content",
+    "get_article",
+    "get_agent_skill",
 }
 
 
@@ -348,7 +351,7 @@ class OpenAIPublicationContractTests(unittest.TestCase):
 
         This test is the regression lock spec Beslut 3 requires: in hosted
         mode, FastMCP's registered tool set must be a subset of the same
-        9-tool PUBLIC_TOOLS list used by /mcp.
+        PUBLIC_TOOLS list used by /mcp.
 
         EXPECTED TO FAIL today: this repo's mcp_server.py registers far more
         than 9 tools via @mcp.tool() with no SERVER_MODE-based gating (only
@@ -372,7 +375,7 @@ class OpenAIPublicationContractTests(unittest.TestCase):
             PUBLIC_TOOLS,
             f"FastMCP registry exposes {len(tool_names)} tools in hosted mode, "
             f"including {sorted(tool_names - PUBLIC_TOOLS)} which are not in "
-            "the public 9-tool set. This is the /sse over-exposure bug spec "
+            "the public tool set. This is the /sse over-exposure bug spec "
             "Beslut 3 must fix by gating the FastMCP registry to PUBLIC_TOOLS "
             "in hosted mode.",
         )
