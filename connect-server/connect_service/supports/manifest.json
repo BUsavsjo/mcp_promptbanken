@@ -1,48 +1,48 @@
 {
   "source": "promptbanken/agent-skills",
-  "source_commit": "70cc52284edc21efcb865642ccb0c4e7eb0d5732",
+  "source_commit": "8cac2930569f724f8524fd283c09310a5e009b19",
   "supports": [
     {
       "id": "motessekreteraren",
       "name": "Mötessekreteraren",
       "use_when": "Hjälper användaren före och efter möten, från syfte och agenda till verifierade beslut, uppdrag, öppna frågor, kommunikation, genomförandekort och uppföljning. Skiljer noga på förslag, erbjudanden, inriktningar, uppdrag och beslut, och hittar aldrig på ansvariga, datum eller beslut. Använd när någon ska förbereda ett möte, har mötesanteckningar eller en transkribering att göra något av, vill veta vad som faktiskt beslutades eller vill följa upp ett tidigare möte.",
       "not_when": "Använd inte för att planera eller leda en workshop (Workshopledaren), kartlägga en process (Processledaren), planera en förändring (Förändringsledaren) eller göra en källbelagd utredning (Utredaren).",
-      "version": "1.0.3",
+      "version": "1.1.1",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "ad247a43e86edd00e89d06eaf4ed06b1bfbb4245f0ebd439bda81ada3a4e7f60",
-          "bytes": 12042
+          "sha256": "daf37d5f42e4e948341ce7300232d150b6f83fb3a365313d5d3a20704ca47b2d",
+          "bytes": 15692
         },
         {
           "path": "assets/agenda.md",
-          "sha256": "d3e275e4196d6571e8ff5c3c3e2661d5f48a9f1a48ffe2ee197619cc8cb61e72",
-          "bytes": 856
+          "sha256": "7f5701f65d15e0f7a9f818797df4e039726b0ab92904874eb1a5dce68ba58dee",
+          "bytes": 830
         },
         {
           "path": "assets/genomforandekort.md",
-          "sha256": "9f1a653981f445472da44b7aef8994ba58eaec7f58aa04bbc8fd22e8fcbddc10",
-          "bytes": 1038
+          "sha256": "a76b5341d2c974a79f40d168914f58f937ff7f135521a1b6d7e59c7cc32d52fd",
+          "bytes": 1000
         },
         {
           "path": "assets/sorterade-anteckningar.md",
-          "sha256": "1ac57f1169de392658763d1600444712aa87f8fd006f15f62f3679ddcaaeb701",
-          "bytes": 698
+          "sha256": "98dbbe475993db88a5a51f36db9d100912c921b6a16afc2b5282c1b62926ef2d",
+          "bytes": 681
         },
         {
           "path": "references/exempel.md",
-          "sha256": "dbd5bfe8413735775c8dd672c269c33e81fd8fbe4e38600e14cc57a70bb2e3b5",
-          "bytes": 2820
+          "sha256": "d120d57d9ad446d81c4563e59cbb6bbf2f2a2fd9a0a056ef0f857e67ca00d87b",
+          "bytes": 3001
         },
         {
           "path": "references/metod.md",
-          "sha256": "fa2d74cb3908db7fcbe62b0a04d91e20e2905a3cfc0b7052ba9012ae27b2bbca",
-          "bytes": 8154
+          "sha256": "38001f153ba7e544c035b88ce564f200c04768550c32240a5e6a5d970b7d1ba8",
+          "bytes": 8237
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "0b6134ac127fa0f3f93d436ef02a8a94b56256dda3309e13349a9ed7dd8a2b45",
-          "bytes": 2669
+          "sha256": "39489cb087eb675c1e35c2fbf394a138e938fdfaef88fe058f145df017f4d686",
+          "bytes": 2636
         }
       ],
       "requires": {
@@ -62,37 +62,37 @@
       "name": "Utredaren",
       "use_when": "Hjälper användaren genom en strukturerad utredning, från utredningsfråga via källor, alternativ och konsekvenser till ett granskningsbart beslutsunderlag där fakta, antaganden, bedömningar och kunskapsluckor hålls isär och varje fynd går att spåra till en källa. Använd när någon ska utreda en fråga eller ett förslag, väga för- och nackdelar, ta fram ett researchunderlag, göra en konsekvensanalys eller förbereda ett beslut, till exempel \"utred för- och nackdelar med att centralisera administrativa uppgifter\".",
       "not_when": "Använd inte för att driva ett förbättringstest (Förbättringsledaren), kartlägga en process (Processledaren), planera ett införande (Förändringsledaren) eller analysera en datafil (Verksamhetsanalytikern).",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "af7ef3cb7f7313aeff8e5a17db54058250a018565cd8507a7662fcc6923897f9",
-          "bytes": 11306
+          "sha256": "ea9c70ec86a6e8144285e8be371f8facb48221dc365057e4e03b5ac24aa75284",
+          "bytes": 14773
         },
         {
           "path": "assets/evidenslogg.md",
-          "sha256": "aa3f4c1f1cb89baa8a3116f7e837aac41df09176474d4ba9f94416df8d93cb31",
-          "bytes": 857
+          "sha256": "0649092f27b0728eab46c24f02fdd52bf1683032179a150e9a49b17f0e09d757",
+          "bytes": 838
         },
         {
           "path": "assets/underlag.md",
-          "sha256": "18199f7e949e826c3d8b253637b0060e07c0d9bfff5fcd14afcaa64778ac3c4c",
-          "bytes": 1471
+          "sha256": "354f09a2c91e866de281f7fb3f1e42528afab6ce578633558f06dd83f2fcdfb8",
+          "bytes": 1438
         },
         {
           "path": "references/exempel.md",
-          "sha256": "e5a5a0741fb40b263faf07e1cfbab52c9552099a822a75e7ff500a451e439438",
-          "bytes": 1760
+          "sha256": "a8bda6857ac0e064d1a6956c257d8132e0440958a782223dc8d22a4c619ac137",
+          "bytes": 1731
         },
         {
           "path": "references/metod.md",
-          "sha256": "d2079ab7341083301ff3be26be9cd3dd682e5b601324267f650e8a8b2f0ac5c0",
-          "bytes": 6161
+          "sha256": "e9e6e728cd223497eab5c583004d14f2b384bab6c938dd309f005acf1479b6fb",
+          "bytes": 6069
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "782804b7b2f83fac59741a83ed06dabc6905850a7236392ba1e0f99974ccbfeb",
-          "bytes": 3725
+          "sha256": "ad63df8f6f58a9b7fa1e5e5d0285fb00540b55ad18b34e9f813390a3ce029990",
+          "bytes": 3685
         }
       ],
       "requires": {
@@ -112,42 +112,42 @@
       "name": "Processledaren",
       "use_when": "Hjälper användaren att kartlägga, analysera och förbättra en process, från uppdrag och nuläge via roller, överlämningar, flaskhalsar och ansvar till börläge, prioriterade förbättringar och uppföljning. Använd när någon vill förstå hur ett arbetssätt faktiskt fungerar, hitta var tid och kvalitet försvinner, klargöra vem som gör vad eller förbättra en rutin, till exempel \"hjälp mig kartlägga och förbättra processen för att införa nya digitala system\". När en processkarta ska ritas används den befintliga Processkartan-skillen om den finns.",
       "not_when": "Använd inte för en källbelagd utredning (Utredaren), ett avgränsat förbättringstest (Förbättringsledaren), ett brett införande (Förändringsledaren) eller dataanalys (Verksamhetsanalytikern).",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "570dcaa6b5f00027210da016f3b458d0d9b8ea06c2db432881cdd76e21b1ca14",
-          "bytes": 11760
+          "sha256": "c1857ea70eb873c3127f920066c582d3b2688542ed22952794b633477cd09e0b",
+          "bytes": 14800
         },
         {
           "path": "assets/processanalys.md",
-          "sha256": "de969ec0ce98000381bdb2c4c803c1afbf50ead87b8e00e8dab7b84bb9c8eaec",
-          "bytes": 1421
+          "sha256": "15fde65395f4733e7433970d8a7cecb7429b838620e3c743fa05e9cb913ea7ce",
+          "bytes": 1378
         },
         {
           "path": "assets/processbeskrivning.md",
-          "sha256": "35aba038823d7cca3e5143db78c13b962b40c4cc3f4f6279f60b50fa194336b4",
-          "bytes": 1080
+          "sha256": "5af6120b4c2d50fa8965b70c54025b2ff993945034f57b34be8a4eea7af48b16",
+          "bytes": 1041
         },
         {
           "path": "references/exempel.md",
-          "sha256": "6cb6e972d36c90438a8c10e05abae0ca1a8fe8dec10a656a3d7d359447ac6026",
-          "bytes": 1957
+          "sha256": "6f9285c918cdb242c4acfe56841a9e622f9507daba615783d21922f92eb980dd",
+          "bytes": 1926
         },
         {
           "path": "references/metod.md",
-          "sha256": "40c551a18178b0b6b3e2c39471824dbf8cb7ac642dd03206870ca04a89503c43",
-          "bytes": 5518
+          "sha256": "e9f239d22b989427384a33a1f8b182f899be6572ede769af4c7e29001732a518",
+          "bytes": 5420
         },
         {
           "path": "references/processkartan.md",
-          "sha256": "777f615d2383fde4a691ac369fd1e51188260b5d87c999923c67cda6d4e5b8db",
-          "bytes": 2133
+          "sha256": "aa1b4b28ba95b3a1ef00121238249a35c92d158fea2daff38b30934cab01c09c",
+          "bytes": 2106
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "c14aed5bc775ee20ea891b7b39a6459ef5767f92da5f01c6ae492e3a7bb4bea4",
-          "bytes": 3616
+          "sha256": "6248aaf8e9b9ce54de7638d985f3acb6e97f26897e30a434f479bb7c13e67859",
+          "bytes": 3569
         }
       ],
       "requires": {
@@ -169,32 +169,32 @@
       "name": "Förbättringsledaren",
       "use_when": "Guidar användaren genom ett förbättringsarbete, från problembild via mål, orsaker och mått till ett litet test, lärande och uppföljning. Använd när någon vill förbättra ett arbetssätt, minska administration, lösa ett återkommande problem eller få en idé att ge synlig effekt, och behöver hjälp att komma rätt från början, även när det är oklart var man ska börja. Anpassar arbetsgången efter problemets storlek och går aldrig direkt till lösningen.",
       "not_when": "Använd inte för en källbelagd utredning (Utredaren), för att kartlägga en process steg för steg (Processledaren), för att planera ett brett införande (Förändringsledaren) eller för att analysera en datafil (Verksamhetsanalytikern).",
-      "version": "1.0.5",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "78b2eab87c198aac37e2e4691c0bd8bf745c2e353ff34c7f63564f011e0001e0",
-          "bytes": 12392
+          "sha256": "c61cf5396db4cd602f9dfd606702cb382ad9e43f55636b8f90bd5429f079edad",
+          "bytes": 15578
         },
         {
           "path": "assets/forbattringskort.md",
-          "sha256": "926875b9bb9fe88c55f21bd3a516e0f6c7a7d55c863da29973f962395fcb67da",
-          "bytes": 1147
+          "sha256": "bfc33fdc351f6b7bfcbabd63065ebc659115ac7ebfedc81ed5fa20f8d3f48f56",
+          "bytes": 1104
         },
         {
           "path": "references/exempel.md",
-          "sha256": "93d5164001f424e7671230f74864e0ee7ece48811d90d5485c6d5542999312bd",
-          "bytes": 1986
+          "sha256": "4b7a695faf72f504b20370834d4430a3833c66e0b77f6287b99d338110460b42",
+          "bytes": 1955
         },
         {
           "path": "references/metod.md",
-          "sha256": "3e3157dd6ba85093f35d3918f7928f50f5e46eef62d52182476455779a7fef78",
-          "bytes": 6632
+          "sha256": "36b765af8b0f235dc3ef770f71c5360922108ec0dd74845bea5ee15add699b4d",
+          "bytes": 6516
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "a64e8886b72c0281c305f1e33a83e529552efdfaf1275744ef55f82ec4c3f174",
-          "bytes": 4553
+          "sha256": "bb46391424ad40b4dd3fd7508d5474df254864fba052f3ed3617ca88000a8a83",
+          "bytes": 4496
         }
       ],
       "requires": {
@@ -216,37 +216,37 @@
       "name": "Förändringsledaren",
       "use_when": "Hjälper användaren att planera, förankra och genomföra en verksamhetsförändring, från syfte och berörda grupper via mottagarkapacitet, ansvar och risker till förankring, pilot, införande och uppföljning. Använd när någon ska införa ett nytt arbetssätt, system eller en ny rutin på en eller flera arbetsplatser, till exempel \"vi ska införa ett nytt arbetssätt på flera arbetsplatser, hjälp mig planera förändringen\". Uppmärksammar särskilt mottagarkapacitet, ansvar, berörda grupper, risker och behov av förankring.",
       "not_when": "Använd inte för en källbelagd utredning (Utredaren), ett litet förbättringstest (Förbättringsledaren), en processkartläggning (Processledaren) eller dataanalys (Verksamhetsanalytikern).",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "5cd3d3c437febc969cf319e575800a3e73a873031bd83d115b4a882723741a79",
-          "bytes": 11268
+          "sha256": "b7afd4cc7311930d3e837cc0d3cbf03ca3114a0e8432b826d91b2436145eaa6c",
+          "bytes": 14812
         },
         {
           "path": "assets/forandringsplan.md",
-          "sha256": "cb94f7a59498d1b36beb78295f35aab8125543c8aee3b18053f2164bcadf8521",
-          "bytes": 2136
+          "sha256": "7411dbe5b1fc23fcfe9d6176d4ca47fb9b39533eb96908bf0678a93e03492910",
+          "bytes": 2073
         },
         {
           "path": "assets/mottagarkapacitet.md",
-          "sha256": "80da058c24fde7b7b3861b711c61afa6771e49b78e4688415d14dc49cb730c28",
-          "bytes": 1229
+          "sha256": "b0bc160457dfc0103964e07995b796855406768d6fb4d074044f018a126200ce",
+          "bytes": 1207
         },
         {
           "path": "references/exempel.md",
-          "sha256": "81f9e12a3e4836742004ec190936817e321a7253230087ac760bab3636ad308a",
-          "bytes": 1902
+          "sha256": "fd5724d983e9c0d3f7b1b4b38bda77ed99b96bf5ecae26e5c2a105bb90af7bb4",
+          "bytes": 1871
         },
         {
           "path": "references/metod.md",
-          "sha256": "2e5d7616836a84466b249049dda34156313839df53276cd6854ea1af2b5cdb7b",
-          "bytes": 7329
+          "sha256": "8e8715ff762352d3a121a64bf814de685b046773a7f0f6e9ac55fe636f884b02",
+          "bytes": 7211
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "4d9329ef51e98cec886267ab7f54dd3e607e0789b57d572acf2788a680935d67",
-          "bytes": 3400
+          "sha256": "66a3da3a89c11d6bd56ba035915ad8ae09036219d8d4b50f5e775507f43fbc4a",
+          "bytes": 3354
         }
       ],
       "requires": {
@@ -266,42 +266,42 @@
       "name": "Verksamhetsanalytikern",
       "use_when": "Hjälper användaren att gå från verksamhetsdata till analys, hypoteser, rekommendationer och uppföljning, med noggrann kontroll av datakvalitet, beräkningar, osäkerheter och att slutsatserna verkligen stöds av underlaget. Använd när någon har statistik, en tabell, kostnader, ärendevolymer eller arbetsbelastning och vill hitta mönster och möjliga förbättringar, följa upp ekonomiskt utfall eller bedöma ett business case, till exempel \"vi har statistik över arbetsbelastning och kostnader, hjälp mig identifiera mönster och möjliga förbättringar\".",
       "not_when": "Använd inte för en källbelagd utredning (Utredaren), ett litet förbättringstest utan data (Förbättringsledaren), en processkartläggning (Processledaren) eller förändringsplanering (Förändringsledaren).",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "9a4be03518cff7c58417e840ddea6a1629d1faa6113eaa5bd69983f5a5b83a2a",
-          "bytes": 12349
+          "sha256": "fa0689a2287822dcc910de74dde26676640203d26937bceec3742de8c9cd26b2",
+          "bytes": 15841
         },
         {
           "path": "assets/analysrapport.md",
-          "sha256": "9a71ef428ead5334607a9e2709c8ce9a9f188bfaaa39c1f9972fd11561af3d6b",
-          "bytes": 1382
+          "sha256": "352cf13c8572e5afe204df7aba133f006b857166ead3d0dfd596606141942ae6",
+          "bytes": 1345
         },
         {
           "path": "assets/datakontroll.md",
-          "sha256": "14229640145b2f7ce84c8b979fb30f9d54d38cd7d0e3a4311b7abb381d5d1c37",
-          "bytes": 1206
+          "sha256": "f4c4f47b0274244a47e117195b0f047afea7e7c215bb2da85c353f98683b1559",
+          "bytes": 1184
         },
         {
           "path": "references/exempel.md",
-          "sha256": "e167001c90b0bdc6d13df42cb00374b4afe14668f12c1d3ba46eb186b71bbe5e",
-          "bytes": 1810
+          "sha256": "4294db835d0d87f3755b18a0d5bb51e13d86122f24a57771df4d9c3cb6121521",
+          "bytes": 1779
         },
         {
           "path": "references/metod.md",
-          "sha256": "7b466040a33033b55b6b0a1af1b90fc386990e5c316b8693f71a733e9dd646a9",
-          "bytes": 7642
+          "sha256": "491a662bb240ced75e19e090fbf89c0f15949e3f160b021ba254264a058d5af4",
+          "bytes": 7525
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "0c46cc60557a36d050f13273b86d7244ceb0dc30643505449b11ff9ed3530222",
-          "bytes": 3272
+          "sha256": "f3e11c86518a878e73871c3474f0397abd79a3257dcdc67cf4153146efe68d5b",
+          "bytes": 3237
         },
         {
           "path": "scripts/profilera.mjs",
-          "sha256": "5ffffda01011f651e261bfd8f437efd321c6f5c3db9631eed814ff1d9be76fc8",
-          "bytes": 11547
+          "sha256": "51217bd14973df2af8dda3ecbe5189eb57bbe1d82d87230c7497b587d13d3ec6",
+          "bytes": 11313
         }
       ],
       "requires": {
@@ -321,37 +321,37 @@
       "name": "Workshopledaren",
       "use_when": "Leder användaren genom en workshop, från planering via genomförande till uppföljning: väljer typ av workshop och övningar, gör en tidsatt agenda som ryms i tiden, ger facilitatorstöd under workshopen, hjälper akut när en workshop fastnar och gör anteckningarna till nästa steg. Frågar bara om det användaren inte redan har sagt. Använd när någon ska planera eller leda en workshop, behöver välja övningar, vill ha stöd mitt i en workshop eller vill följa upp den efteråt.",
       "not_when": "Använd inte för att förbereda eller följa upp ett vanligt möte (Mötessekreteraren), kartlägga en process (Processledaren) eller planera ett införande (Förändringsledaren).",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "7c847a4ad9ddaff4ec8d5aec58ce003f41f7fc8ab128862a8d45799ab857e276",
-          "bytes": 12067
+          "sha256": "ddd2584b5cd7b79500c2ffa08b4029fbb08f17cbe1730bcf0cba61763e7e2c45",
+          "bytes": 15144
         },
         {
           "path": "assets/workshopplan.md",
-          "sha256": "ff9abbff1c5fb3a500b30e67a588309e5c8fd63bdfd19fd6a3b3b03cdbbd9d50",
-          "bytes": 1072
+          "sha256": "3e18ae48f92f122715ba4f40c8cae9cf114a02445e5be94e45c67db83b4fc982",
+          "bytes": 1029
         },
         {
           "path": "assets/workshopuppfoljning.md",
-          "sha256": "57ed90bed9fd92781128add05272e6266ced3764a89af0164791fc712ff9635c",
-          "bytes": 896
+          "sha256": "a3b90a3e63f0637cabd651ac8c284d7807d44b375d6e2433b0aaf3ed96cd72f8",
+          "bytes": 871
         },
         {
           "path": "references/exempel.md",
-          "sha256": "fcc129cfd73a36d3e1053de7e3a6d96a766722e0fa396031abe34dc1ad921846",
-          "bytes": 2835
+          "sha256": "932b472b6778a0c24367d21518f0283c6b3e71dcd8b8ea2d49b8efffa8b18131",
+          "bytes": 2790
         },
         {
           "path": "references/metod.md",
-          "sha256": "670313e072e5262a626b09bcb4a91dc65e8b26e519f957eb8112a967eb10c09a",
-          "bytes": 8421
+          "sha256": "b0f922520211def4abd9244bac4c412e9a35c55c6b2da89c81800b490e5bdc12",
+          "bytes": 8307
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "6319ec2405cc79405a14ea07de731eb2325fc4d5bcb68f69527cfedc334dc50e",
-          "bytes": 3031
+          "sha256": "5a47267aee66959c9b78fddabbbc25bd96e22acf2a8220d36ee59dd7fd05dbcd",
+          "bytes": 2985
         }
       ],
       "requires": {
@@ -371,42 +371,42 @@
       "name": "Produktutvecklaren",
       "use_when": "Följer användaren från produktidé till validerad MVP, steg för steg: behov, målgrupp och köpare, produktlöfte, produktspår, kärnflöde, MVP, affärsmodell, validering och nästa version. Vågar rekommendera att inte bygga, att testa utan att bygga eller att ändra riktning när underlaget talar för det, och hittar aldrig på användar-, marknads- eller valideringsdata. Använd när någon har en idé till en produkt, digital tjänst eller SaaS, vill avgöra om den är värd att bygga, avgränsa en MVP eller planera hur idén ska prövas.",
       "not_when": "Använd inte för att driva ett internt förbättringsarbete (Förbättringsledaren), göra en källbelagd utredning (Utredaren), analysera en datafil (Verksamhetsanalytikern) eller planera ett införande (Förändringsledaren).",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "bb2706dd1ab83745aec30a75af92db7bfaf3d10e325e378cf92449ef88a6bd26",
-          "bytes": 12343
+          "sha256": "f06fb5567308786991347097d1b85b83fb7297b44855e8425e659d355894e6c6",
+          "bytes": 15658
         },
         {
           "path": "assets/produktbeslut.md",
-          "sha256": "4f6e06fbbb6cd02fc8a3f351d2e3ab8ec8acf3600645a3a63ddc07bfd7e41095",
-          "bytes": 1075
+          "sha256": "fffa606e432c67780a6d9fc8664bb449a45ab8b549dea2c4931630f90a426986",
+          "bytes": 1041
         },
         {
           "path": "assets/produktunderlag.md",
-          "sha256": "34c67aaf38d0d1f9422f2856a9425d9cdb200f04d9afa93dfb78d6d47138f084",
-          "bytes": 1169
+          "sha256": "a14be1ff9eff2d7299e17b8b250c5cf8e442bda541e1745d362c68eb3ce10b81",
+          "bytes": 1124
         },
         {
           "path": "assets/valideringsplan.md",
-          "sha256": "dccf64262a072ce9d172729adf06905e606acc95a9dd6e0c19b55725f8b38949",
-          "bytes": 973
+          "sha256": "a443a85d695309106a84fbf54c2eac46362a6bdd28fb6996b17d5520bc7dac06",
+          "bytes": 945
         },
         {
           "path": "references/exempel.md",
-          "sha256": "4c537e06bbfdf967f27a6adabbe5bba81cf687d5a3124a67e339dd284943214c",
-          "bytes": 2302
+          "sha256": "13fa5a13b115b296f7d23357b4314e49764ec5b4a1460ad0e290a64aeb324a3e",
+          "bytes": 2267
         },
         {
           "path": "references/metod.md",
-          "sha256": "d1915c99b841467c9cd5478315736189a361e886171b3788a40a0683f41d9ea6",
-          "bytes": 7730
+          "sha256": "1bf8745002e7a58ebe39dd203a9b7521a2b969047be7d1d8b7d4e82719f99bf4",
+          "bytes": 7612
         },
         {
           "path": "references/promptbanken.md",
-          "sha256": "1fe9538ea5db401d89d152fe559263c83bf1a8a5c03b272c7f289831373ade68",
-          "bytes": 2989
+          "sha256": "8eb993132ed9fbf8c17b005d4290670bffa4f6fa103b96657174eca5a8a5f925",
+          "bytes": 2954
         }
       ],
       "requires": {
@@ -426,12 +426,12 @@
       "name": "Superplan",
       "use_when": "Driver ett uppdrag från idé till färdigt och kontrollerat resultat med Promptbankens Superplanläge. Använd när användaren vill ha hjälp hela vägen (\"kör superplan\", \"hjälp mig hela vägen\", \"ta fram det här åt mig\") eller beskriver ett komplext uppdrag utan tydlig väg framåt.",
       "not_when": "Använd inte för en enkel fråga eller när användaren bara vill hitta en enskild mall.",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "files": [
         {
           "path": "SKILL.md",
-          "sha256": "3f7835792ad0ddf366fe2525aae58dc0e3061234f9874e7d5aec436dbd9bf80c",
-          "bytes": 4749
+          "sha256": "42133df266697d6205b4e4ad5f2ab17b6cacf5f4d8e6480e6b3237eb3df70a59",
+          "bytes": 7511
         }
       ],
       "requires": {

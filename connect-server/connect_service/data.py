@@ -1,5 +1,6 @@
 """RLS-bundna Creator-läsningar för Promptbanken Connect."""
 
+import re
 from collections.abc import Mapping
 from typing import Any, Protocol
 from uuid import UUID
@@ -31,6 +32,34 @@ WRITE_ERROR_TEXT = {
 _SEARCH_SYNONYMS = {
     "hr": ("personal", "medarbetare", "rekrytering", "arbetsmiljö", "förändringsledning"),
 }
+
+
+def _haystack(item: Mapping[str, object]) -> str:
+    return " ".join(str(item.get(key) or "") for key in ("title", "summary", "category", "use_when")).casefold()
+
+
+def _word_start(word: str, text: str) -> bool:
+    return re.search(rf"\b{re.escape(word)}", text) is not None
+
+
+def _compound_heads(query: str, items: list[dict[str, object]]) -> dict[str, str]:
+    """Första ledet i sammansättningar som katalogen saknar: 'projektledning' ger 'projekt'.
+
+    Bara ord utan en enda träff delas, och bara vid ett helt ord som finns i en titel.
+    """
+    haystacks = [_haystack(item) for item in items]
+    unknown = [
+        word
+        for word in query.split()
+        if len(word) >= 8 and word not in _SEARCH_SYNONYMS and not any(word in text for text in haystacks)
+    ]
+    titles = {word for item in items for word in re.findall(r"\w+", str(item.get("title") or "").casefold())}
+    heads: dict[str, str] = {}
+    for word in unknown:
+        head = next((word[:end] for end in range(len(word) - 4, 3, -1) if word[:end] in titles), None)
+        if head:
+            heads[word] = head
+    return heads
 
 
 class HttpClient(Protocol):
@@ -256,34 +285,31 @@ class SupabaseConnectRepository:
         limit: int,
         cursor: int,
     ) -> Mapping[str, object]:
-        items: list[dict[str, object]] = []
+        candidates: list[dict[str, object]] = []
         normalized_query = query.strip().casefold()
         normalized_category = category.strip().casefold() if isinstance(category, str) and category.strip() else None
-        scores: dict[str, int] = {}
         if kind in {"all", "prompt"}:
             for row in self._rpc(access_token, "list_published_prompts", {"p_context_keys": ["generell"]}):
                 item = {"id": str(row["id"]), "kind": "prompt", "slug": row.get("slug"), "title": row.get("title"), "summary": row.get("summary"), "category": row.get("area"), "access": "free"}
-                score = self._catalog_score(item, normalized_query, normalized_category)
-                if score:
-                    scores[item["id"]] = score
-                    items.append(item)
+                candidates.append(item)
         if kind in {"all", "package"}:
             for row in self._rpc(access_token, "list_published_packages", {"p_context_keys": ["generell"]}):
                 item = {"id": str(row["id"]), "kind": "package", "slug": row.get("slug"), "title": row.get("title"), "summary": row.get("summary"), "category": row.get("area"), "package_type": row.get("package_type"), "access": "free"}
-                score = self._catalog_score(item, normalized_query, normalized_category)
-                if score:
-                    scores[item["id"]] = score
-                    items.append(item)
+                candidates.append(item)
         if kind in {"all", "skill", "bundle"} and normalized_category is None:
             wanted = {"skill", "bundle"} if kind == "all" else {kind}
             for row in self._rpc(access_token, "list_catalog_products"):
                 if row.get("kind") not in wanted or not row.get("distribution_allowed", True):
                     continue
-                item = self._product_item(row)
-                score = self._catalog_score(item, normalized_query, None)
-                if score:
-                    scores[item["id"]] = score
-                    items.append(item)
+                candidates.append(self._product_item(row))
+        compounds = _compound_heads(normalized_query, candidates)
+        scores: dict[str, int] = {}
+        items: list[dict[str, object]] = []
+        for item in candidates:
+            score = self._catalog_score(item, normalized_query, normalized_category, compounds)
+            if score:
+                scores[str(item["id"])] = score
+                items.append(item)
         # Flest matchande ord först, sedan alfabetiskt, så att flerordsfrågor ger träffar.
         items.sort(key=lambda item: (-scores[item["id"]], str(item.get("title") or "").casefold(), str(item["id"])))
         page = items[cursor : cursor + limit]
@@ -643,7 +669,7 @@ class SupabaseConnectRepository:
 
     @staticmethod
     def _matches_catalog_item(item: Mapping[str, object], query: str, category: str | None) -> bool:
-        return SupabaseConnectRepository._catalog_score(item, query, category) > 0
+        return SupabaseConnectRepository._catalog_score(item, query, category, {}) > 0
 
     @staticmethod
     def _product_item(row: Mapping[str, object]) -> dict[str, object]:
@@ -672,13 +698,15 @@ class SupabaseConnectRepository:
         return item
 
     @staticmethod
-    def _catalog_score(item: Mapping[str, object], query: str, category: str | None) -> int:
+    def _catalog_score(
+        item: Mapping[str, object], query: str, category: str | None, compounds: Mapping[str, str]
+    ) -> int:
         """Antal ord i frågan som träffar titel, sammanfattning eller kategori (0 = ingen träff)."""
         if category is not None and str(item.get("category") or "").casefold() != category:
             return 0
         if not query:
             return 1
-        haystack = " ".join(str(item.get(key) or "") for key in ("title", "summary", "category", "use_when")).casefold()
+        haystack = _haystack(item)
         if query in haystack:
             return len(query.split()) + 1
         score = 0
@@ -686,6 +714,11 @@ class SupabaseConnectRepository:
             terms = _SEARCH_SYNONYMS.get(word, (word,))
             if any(term in haystack for term in terms):
                 score += 1
+            head = compounds.get(word)
+            if head and _word_start(head, haystack):
+                # Titeln väger tyngre än sammanfattningen, och ett helt flöde tyngre än ett enskilt steg.
+                in_title = _word_start(head, str(item.get("title") or "").casefold())
+                score += 1 + in_title + (in_title and item.get("kind") == "package")
         return score
 
     @staticmethod

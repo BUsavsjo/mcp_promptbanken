@@ -1,0 +1,38 @@
+{
+  "motessekreteraren": {
+    "use_when": "Hjälper användaren före och efter möten, från syfte och agenda till verifierade beslut, uppdrag, öppna frågor, kommunikation, genomförandekort och uppföljning. Skiljer noga på förslag, erbjudanden, inriktningar, uppdrag och beslut, och hittar aldrig på ansvariga, datum eller beslut. Använd när någon ska förbereda ett möte, har mötesanteckningar eller en transkribering att göra något av, vill veta vad som faktiskt beslutades eller vill följa upp ett tidigare möte.",
+    "not_when": "Använd inte för att planera eller leda en workshop (Workshopledaren), kartlägga en process (Processledaren), planera en förändring (Förändringsledaren) eller göra en källbelagd utredning (Utredaren)."
+  },
+  "utredaren": {
+    "use_when": "Hjälper användaren genom en strukturerad utredning, från utredningsfråga via källor, alternativ och konsekvenser till ett granskningsbart beslutsunderlag där fakta, antaganden, bedömningar och kunskapsluckor hålls isär och varje fynd går att spåra till en källa. Använd när någon ska utreda en fråga eller ett förslag, väga för- och nackdelar, ta fram ett researchunderlag, göra en konsekvensanalys eller förbereda ett beslut, till exempel \"utred för- och nackdelar med att centralisera administrativa uppgifter\".",
+    "not_when": "Använd inte för att driva ett förbättringstest (Förbättringsledaren), kartlägga en process (Processledaren), planera ett införande (Förändringsledaren) eller analysera en datafil (Verksamhetsanalytikern)."
+  },
+  "processledaren": {
+    "use_when": "Hjälper användaren att kartlägga, analysera och förbättra en process, från uppdrag och nuläge via roller, överlämningar, flaskhalsar och ansvar till börläge, prioriterade förbättringar och uppföljning. Använd när någon vill förstå hur ett arbetssätt faktiskt fungerar, hitta var tid och kvalitet försvinner, klargöra vem som gör vad eller förbättra en rutin, till exempel \"hjälp mig kartlägga och förbättra processen för att införa nya digitala system\". När en processkarta ska ritas används den befintliga Processkartan-skillen om den finns.",
+    "not_when": "Använd inte för en källbelagd utredning (Utredaren), ett avgränsat förbättringstest (Förbättringsledaren), ett brett införande (Förändringsledaren) eller dataanalys (Verksamhetsanalytikern)."
+  },
+  "forbattringsledaren": {
+    "use_when": "Guidar användaren genom ett förbättringsarbete, från problembild via mål, orsaker och mått till ett litet test, lärande och uppföljning. Använd när någon vill förbättra ett arbetssätt, minska administration, lösa ett återkommande problem eller få en idé att ge synlig effekt, och behöver hjälp att komma rätt från början, även när det är oklart var man ska börja. Anpassar arbetsgången efter problemets storlek och går aldrig direkt till lösningen.",
+    "not_when": "Använd inte för en källbelagd utredning (Utredaren), för att kartlägga en process steg för steg (Processledaren), för att planera ett brett införande (Förändringsledaren) eller för att analysera en datafil (Verksamhetsanalytikern)."
+  },
+  "forandringsledaren": {
+    "use_when": "Hjälper användaren att planera, förankra och genomföra en verksamhetsförändring, från syfte och berörda grupper via mottagarkapacitet, ansvar och risker till förankring, pilot, införande och uppföljning. Använd när någon ska införa ett nytt arbetssätt, system eller en ny rutin på en eller flera arbetsplatser, till exempel \"vi ska införa ett nytt arbetssätt på flera arbetsplatser, hjälp mig planera förändringen\". Uppmärksammar särskilt mottagarkapacitet, ansvar, berörda grupper, risker och behov av förankring.",
+    "not_when": "Använd inte för en källbelagd utredning (Utredaren), ett litet förbättringstest (Förbättringsledaren), en processkartläggning (Processledaren) eller dataanalys (Verksamhetsanalytikern)."
+  },
+  "verksamhetsanalytikern": {
+    "use_when": "Hjälper användaren att gå från verksamhetsdata till analys, hypoteser, rekommendationer och uppföljning, med noggrann kontroll av datakvalitet, beräkningar, osäkerheter och att slutsatserna verkligen stöds av underlaget. Använd när någon har statistik, en tabell, kostnader, ärendevolymer eller arbetsbelastning och vill hitta mönster och möjliga förbättringar, följa upp ekonomiskt utfall eller bedöma ett business case, till exempel \"vi har statistik över arbetsbelastning och kostnader, hjälp mig identifiera mönster och möjliga förbättringar\".",
+    "not_when": "Använd inte för en källbelagd utredning (Utredaren), ett litet förbättringstest utan data (Förbättringsledaren), en processkartläggning (Processledaren) eller förändringsplanering (Förändringsledaren)."
+  },
+  "workshopledaren": {
+    "use_when": "Leder användaren genom en workshop, från planering via genomförande till uppföljning: väljer typ av workshop och övningar, gör en tidsatt agenda som ryms i tiden, ger facilitatorstöd under workshopen, hjälper akut när en workshop fastnar och gör anteckningarna till nästa steg. Frågar bara om det användaren inte redan har sagt. Använd när någon ska planera eller leda en workshop, behöver välja övningar, vill ha stöd mitt i en workshop eller vill följa upp den efteråt.",
+    "not_when": "Använd inte för att förbereda eller följa upp ett vanligt möte (Mötessekreteraren), kartlägga en process (Processledaren) eller planera ett införande (Förändringsledaren)."
+  },
+  "produktutvecklaren": {
+    "use_when": "Följer användaren från produktidé till validerad MVP, steg för steg: behov, målgrupp och köpare, produktlöfte, produktspår, kärnflöde, MVP, affärsmodell, validering och nästa version. Vågar rekommendera att inte bygga, att testa utan att bygga eller att ändra riktning när underlaget talar för det, och hittar aldrig på användar-, marknads- eller valideringsdata. Använd när någon har en idé till en produkt, digital tjänst eller SaaS, vill avgöra om den är värd att bygga, avgränsa en MVP eller planera hur idén ska prövas.",
+    "not_when": "Använd inte för att driva ett internt förbättringsarbete (Förbättringsledaren), göra en källbelagd utredning (Utredaren), analysera en datafil (Verksamhetsanalytikern) eller planera ett införande (Förändringsledaren)."
+  },
+  "superplan": {
+    "use_when": "Driver ett uppdrag från idé till färdigt och kontrollerat resultat med Promptbankens Superplanläge. Använd när användaren vill ha hjälp hela vägen (\"kör superplan\", \"hjälp mig hela vägen\", \"ta fram det här åt mig\") eller beskriver ett komplext uppdrag utan tydlig väg framåt.",
+    "not_when": "Använd inte för en enkel fråga eller när användaren bara vill hitta en enskild mall."
+  }
+}

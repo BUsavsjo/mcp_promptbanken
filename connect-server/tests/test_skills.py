@@ -301,4 +301,4 @@ def test_specialist_index_keeps_trigger_sentence(layer):
         assert entry["use_when"] and entry["not_when"] and entry["in_short"]
     assert supports["utredaren"]["use_when"].startswith("Använd när")
     # Fullständig beskrivning finns kvar i metoden
-    assert "Hjälper användaren genom en strukturerad utredning" in layer.support(TOKEN, "utredaren", None)["instructions"]
+    assert "Leads a structured investigation" in layer.support(TOKEN, "utredaren", None)["instructions"]

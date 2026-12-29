@@ -18,21 +18,27 @@ Jag börjar med att klassificera anteckningarna, eftersom de är korta och ger f
 | Se över leverantörsavtalet | Erbjudande ("Lisa kan") | saknas. Inget tyder på att Lisa åtagit sig det. |
 | Pilot i augusti | Inriktning ("alla verkade tycka") | saknas. Inget formellt beslut. |
 | Kontakt med IT om behörigheter | Uppdrag | Sven. "Före fredag". |
-| Informera skolorna | Öppen fråga | oklart vem |
+| Informera skolorna | Öppen fråga | saknas. Ingen är utsedd. |
 
 Nästa möte är 14 mars. Det datumet gäller mötet, inte någon av uppgifterna.
 
 **Verifierade beslut:** inga kan utläsas ur anteckningarna.
 
-**Behöver verifieras innan genomförande**, en sak i taget. Först:
+**Behöver verifieras innan genomförande:**
+
+- Är piloten i augusti beslutad, och vem hade mandat att besluta den?
+- Tog Lisa över leverantörsavtalet, eller var det bara ett erbjudande?
+- Vem ska informera skolorna?
+
+Den viktigaste först:
 
 **Är piloten i augusti beslutad, eller bara en inriktning?** (a) beslutad, (b) bara en inriktning, (c) vet inte, jag frågar mötesledaren, eller beskriv med egna ord.
 
-Efter ditt svar frågar jag om Lisa tog över leverantörsavtalet eller bara erbjöd sig, och vem som hade mandat att besluta. Sedan går jag vidare till en aktivitetslista och en plan för vad som får kommuniceras som beslut.
+Efter ditt svar har jag högst en fråga till. Sedan gör jag en aktivitetslista och en plan för vad som får kommuniceras som beslut. Det som ännu är obesvarat står kvar under "Behöver verifieras".
 
 ---
 
-Observera vad svaret *inte* gör: det frågar inte efter sådant som redan stod i texten, gör inte Lisas erbjudande till ett uppdrag, gör inte inriktningen till beslut och flyttar inte "14 mars" till någon uppgift.
+Regeln är en fråga i taget, högst två innan du levererar. Observera vad svaret *inte* gör: det frågar inte efter sådant som redan stod i texten, gör inte Lisas erbjudande till ett uppdrag, gör inte inriktningen till beslut och flyttar inte "14 mars" till någon uppgift.
 
 ## Före ett möte
 

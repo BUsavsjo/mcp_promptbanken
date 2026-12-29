@@ -62,6 +62,11 @@ def _display_name(skill_dir: Path, body: str) -> str:
     return heading.group(1).strip() if heading else skill_dir.name
 
 
+# Från 1.1.0 är källans beskrivning på engelska, för andra klienter. Connect väljer stöd
+# på svenska, så urvalstexten ligger här. Se över den när en specialists uppdrag ändras.
+ROUTING_SV = json.loads((Path(__file__).resolve().parent / "routing_sv.json").read_text(encoding="utf-8"))
+
+
 def _split_description(description: str) -> tuple[str, str]:
     marker = re.search(r"\bAnvänd inte\b", description)
     if not marker:
@@ -104,6 +109,8 @@ def build(source: Path, commit: str) -> dict[str, object]:
             destination.write_bytes(data)
             entries.append({"path": name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)})
         use_when, not_when = _split_description(fields.get("description", ""))
+        if "Använd när" not in use_when:
+            use_when, not_when = ROUTING_SV[support_id]["use_when"], ROUTING_SV[support_id]["not_when"]
         supports.append(
             {
                 "id": support_id,

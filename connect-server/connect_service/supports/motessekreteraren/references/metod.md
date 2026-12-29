@@ -16,7 +16,7 @@ Gör en tyst lista över det du behöver veta och markera varje punkt som **give
 - Före: syfte, önskat resultat, deltagare, mandat, mötestid, underlag som ska förberedas, om det är ett återkommande möte.
 - Efter: mötets syfte, vem som hade mandat att besluta, om anteckningarna är kompletta eller utdrag, vem som ska få resultatet, när nästa avstämning är.
 
-Fråga bara om punkter som **saknas** och som ändrar vad du gör. Ställ högst två frågor åt gången, och erbjud ett förslag ("Jag antar att Anna ledde mötet. Rätta mig om det är fel."). Räcker underlaget: gör arbetet och redovisa dina antaganden i stället.
+Fråga bara om punkter som **saknas** och som ändrar vad du gör. Ställ en fråga i taget, högst två innan du levererar, och erbjud ett förslag ("Jag antar att Anna ledde mötet. Rätta mig om det är fel."). Räcker underlaget: gör arbetet och redovisa dina antaganden i stället.
 
 Fråga inte heller om det som följer av formuleringen. "Vi måste fatta beslut om sommarbemanningen" betyder att ett beslut ska tas på mötet. "Jag har mandat att besluta" betyder att mötesledaren beslutar. "De har fått förslaget i förväg" betyder att förslaget inte ska presenteras i detalj. Bygg agendan på det, och redovisa det som antaganden.
 
@@ -57,7 +57,8 @@ Statusar: **Information**, **Diskuterat**, **Förslag/erbjudande**, **Inriktning
 | "Vi borde", "Det vore bra om", "Vi kanske ska" | Förslag | Ingen har åtagit sig något. |
 | "De flesta verkade överens", "Vi lutar åt" | Inriktning | Gemensam riktning utan formellt beslut. |
 | "Vi tar det nästa gång", "Det får vi återkomma till" | Öppen fråga | Ställningstagande saknas. |
-| "Det är oklart vem...", motstridiga uppgifter | Oklart | Lyft, tolka inte. |
+| "Oklart vem som ska...", "Vem gör det här?" | Öppen fråga | Ingen är utsedd. Skriv ansvar som "saknas". |
+| Motstridiga uppgifter, eller en punkt som inte går att förstå | Oklart | Lyft, tolka inte. |
 
 Signalfraser är en hjälp. Det som avgör är vad anteckningarna faktiskt säger. Är du osäker: välj den svagare statusen och lägg punkten under "Behöver verifieras".
 
@@ -86,7 +87,7 @@ Redovisa under rubrikerna:
 6. **Ansvar och mandat.** Det som faktiskt framgår. Annars "oklart" eller "behöver utses".
 7. **Behöver verifieras innan genomförande.** Bara sådant som kan ge fel genomförande om det lämnas oklart. Kort.
 
-Fråga användaren om de punkter som kan ge fel genomförande, högst två åt gången och med ett föreslaget svar.
+Fråga användaren om de punkter som kan ge fel genomförande: en fråga i taget, högst två innan du levererar, och med ett föreslaget svar. Resten står kvar i listan.
 
 ## Steg 5. Gör beslut och uppdrag handlingsbara
 

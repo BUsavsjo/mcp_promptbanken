@@ -410,3 +410,31 @@ def test_missing_skill_reads_as_none_and_errors_are_classified():
     with pytest.raises(ConnectWriteError) as error:
         invalid.create_my_skill(access_token="t", spec={}, request_id="r")
     assert error.value.kind == "validation" and str(error.value) == long_message
+
+
+PROJECT_ROWS = [
+    [
+        {"id": "p1", "slug": "bygg-projektplanen", "title": "Bygg projektplanen", "summary": "Plan för projekt.", "area": "x"},
+        {"id": "p2", "slug": "budget", "title": "Budgetkommentar", "summary": "Till ledning och nämnd.", "area": "ekonomi"},
+        {"id": "p3", "slug": "projekt-hemma", "title": "Planera ett mindre projekt hemma", "summary": "Delmoment.", "area": "vardag"},
+    ],
+    [{"id": "w1", "slug": "fran-uppdrag-till-genomfort-projekt", "title": "Från uppdrag till genomfört projekt", "summary": "Ett projektflöde.", "package_type": "workflow"}],
+    [],
+]
+
+
+def _search(query):
+    client = RecordingHttpClient(PROJECT_ROWS)
+    return [item["id"] for item in repository(client).search_open_catalog(access_token="t", query=query, kind="all", category=None, limit=10, cursor=0)["items"]]
+
+
+def test_search_splits_an_unknown_compound_and_puts_the_project_flow_first():
+    found = _search("projektledning")
+    assert found[0] == "w1" and set(found) == {"w1", "p1", "p3"}
+    assert _search("Projektledning av införande")[0] == "w1"
+
+
+def test_search_leaves_known_and_nonsense_words_alone():
+    assert _search("budgetkommentar") == ["p2"]
+    assert _search("kvantfysikens") == []
+    assert _search("projektxy") == []

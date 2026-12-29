@@ -312,12 +312,6 @@ def test_full_profile_keeps_the_library_tools(library):
     assert len(tools) == 40
 
 
-def test_catalog_search_mapping_points_to_get_open_item():
-    from connect_service.supports import OPEN_TOOL_MAPPING
-
-    assert all("search_open_catalog" not in target for target in OPEN_TOOL_MAPPING.values())
-
-
 # ------------------------------------------------------------ historik utan profil
 
 
@@ -344,3 +338,28 @@ def test_history_with_only_current_version_says_nothing_to_restore(layer):
 def test_history_for_unknown_way_points_to_the_context(layer):
     with pytest.raises(wl.ToolInputError, match="Hittar inget eget arbetssätt"):
         layer.history(TOKEN, "mitt:finns-inte")
+
+
+# ------------------------------------------------------------ klienttestet 2026-12-29
+
+
+def test_mapping_does_not_deny_the_catalog_search_that_exists():
+    from connect_service.supports import OPEN_TOOL_MAPPING
+
+    assert not any("söker inte" in text for text in OPEN_TOOL_MAPPING.values())
+    for name in ("search_templates", "list_packages"):
+        assert "search_open_catalog" in OPEN_TOOL_MAPPING[name] and "get_open_item" in OPEN_TOOL_MAPPING[name]
+        assert "aldrig" in OPEN_TOOL_MAPPING[name]
+
+
+def test_get_open_item_offers_every_kind_the_server_accepts():
+    tool = next(tool for tool in wl.tool_definitions() if tool["name"] == "get_open_item")
+    assert tool["inputSchema"]["properties"]["kind"]["enum"] == ["prompt", "package", "skill", "bundle"]
+    assert "bundle" in tool["description"]
+
+
+def test_specialists_are_synced_from_open_dev_with_swedish_routing():
+    entries = {entry["id"]: entry for entry in SupportCatalog().index()}
+    assert entries["motessekreteraren"]["version"] == "1.1.1"
+    assert all(entry["version"].startswith("1.1.") for entry in entries.values())
+    assert all("Använd när" in entry["use_when"] and "Use when" not in entry["use_when"] for entry in entries.values())

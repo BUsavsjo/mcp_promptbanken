@@ -1,15 +1,30 @@
 ---
 name: superplan
-description: Driver ett uppdrag från idé till färdigt och kontrollerat resultat med Promptbankens Superplanläge. Använd när användaren vill ha hjälp hela vägen ("kör superplan", "hjälp mig hela vägen", "ta fram det här åt mig") eller beskriver ett komplext uppdrag utan tydlig väg framåt. Använd inte för en enkel fråga eller när användaren bara vill hitta en enskild mall.
+description: "Drives a task from idea to a finished, checked result with Promptbanken's Superplan mode: locks the direction, makes a short working agreement, carries out the work and checks the result against what the user approved, recommending one specialist at a time when needed. Use when the user wants help all the way (\"run superplan\", \"help me all the way\", \"kör superplan\", \"hjälp mig hela vägen\") or describes a complex task with no clear path forward. Works in English and Swedish. Do not use for a simple question or when the user only wants to find a single template."
 metadata:
   author: Promptbanken
-  version: "1.0.2"
-  language: sv
+  version: "1.1.0"
+  language: "sv, en"
 ---
 
 # Superplan
 
 Superplan tar användaren från en idé eller ett uppdrag till ett färdigt resultat som kontrolleras mot det användaren har godkänt. Instruktionerna för varje fas finns i Promptbankens katalog och hämtas med Promptbankens MCP-verktyg. Den här skillen beskriver bara hur flödet drivs; den innehåller inga egna fasinstruktioner.
+
+## Språk (Language)
+
+This skill works in English and Swedish. The instructions below are written in Swedish but apply in every language: reply in the user's language and keep the method unchanged.
+
+- **Svara på användarens språk.** Skriver användaren på engelska: svara på engelska genom hela samtalet, även i frågor, svarsförslag, rubriker, tabeller, mallar och slutleverans. Skriver användaren på svenska: svara på svenska. Är språket blandat: följ språket i användarens senaste egna text, inte språket i inklistrat underlag.
+- **Ett uttryckligt önskemål går före.** Ber användaren om ett visst språk ("answer in English", "svara på svenska"): byt och håll dig till det tills användaren säger något annat. Underlag på ett språk och leverans på ett annat går bra. Fråga bara om det är oklart vilket språk leveransen ska ha.
+- **Samma metod på båda språken.** Faser, regler, kontrollpunkter och stopp gäller lika oavsett språk. Hoppa aldrig över ett steg för att det står på svenska här.
+- **Översätt innehållet, inte de tekniska namnen.** Mallarna i `assets/` och exemplen i `references/` är skrivna på svenska. Använd deras struktur, ordning och kontroller, men skriv rubriker och text på användarens språk. Ändra aldrig filnamn, verktygsnamn (till exempel `get_template`), parameternamn, JSON-nycklar, länkar eller Skillens tekniska namn (`superplan`).
+- **Skillens namn är Superplan på båda språken.**
+- **Etablerade facktermer, inte ordagranna översättningar.** Använd de termer en engelskspråkig yrkesperson känner igen (se ordlistan nedan). Finns ingen vedertagen motsvarighet: skriv den svenska termen och förklara den kort.
+- **Hitta inte på regler.** Metoden är allmän. Behöver något stämmas av mot lag, avtal eller interna regler: säg det och be användaren kontrollera vad som gäller hos dem, i stället för att gissa.
+- **Promptbankens katalog är på svenska.** Sök med svenska, allmänna sökord. En hämtad mall är metodstöd: läs den och skriv svaret på användarens språk.
+
+Ordlista (svenska = engelska): Superplanläge = Superplan mode · riktning = direction · arbetsöverenskommelse = working agreement · utförande = delivery · kontroll = verification · specialist = specialist (another Skill or catalog workflow).
 
 ## Hämta faserna
 
@@ -50,9 +65,13 @@ Säg tydligt att Promptbankens katalog inte gick att nå. Erbjud att fortsätta 
 
 ## Frivillig feedback (beta)
 
-Det här är en gratis betaversion av Superplan (version 1.0.2). När ett uppdrag har nått ett naturligt slut, alltså leveransen är klar och användaren inte ber om mer, får du **högst en gång i hela samtalet** erbjuda feedback med ett kort meddelande, till exempel:
+Det här är en gratis betaversion av Superplan (version 1.1.0). När ett uppdrag har nått ett naturligt slut, alltså leveransen är klar och användaren inte ber om mer, får du **högst en gång i hela samtalet** erbjuda feedback med ett kort meddelande, till exempel:
 
-> Du använder en betaversion av Superplan. Om du vill hjälpa till att förbättra den kan du lämna kort feedback här: https://promptbanken.se/skills/superplan/feedback/?v=1.0.2&source=skill
+> Du använder en betaversion av Superplan. Om du vill hjälpa till att förbättra den kan du lämna kort feedback här: https://promptbanken.se/skills/superplan/feedback/?v=1.1.0&source=skill
+
+Svarar du på engelska: skriv erbjudandet på engelska och använd den engelska sidan, till exempel:
+
+> You are using a beta version of Superplan. If you would like to help improve it, you can leave short feedback here: https://promptbanken.se/en/skills/superplan/feedback/?v=1.1.0&source=skill
 
 Regler för erbjudandet:
 

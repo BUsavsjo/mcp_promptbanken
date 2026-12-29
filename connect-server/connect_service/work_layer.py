@@ -208,14 +208,15 @@ def tool_definitions() -> list[dict[str, object]]:
         {
             "name": "get_open_item",
             "description": (
-                "Läser publicerat innehåll ur Promptbankens öppna katalog med text: en prompt (id eller slug) eller ett "
-                "paket med alla steg i ordning (slug eller id). Används när en metod hänvisar till Opens get_template, "
-                "get_package eller list_package_prompts."
+                "Läser publicerat innehåll ur Promptbankens katalog: en prompt med text (id eller slug), ett paket med alla "
+                "steg i ordning (slug eller id), en bundle med sin innehållslista (slug) eller ett arbetssätt (kind: "
+                "skill, slug). Används för en träff från search_open_catalog, eller när en metod hänvisar till Opens "
+                "get_template, get_package eller list_package_prompts."
             ),
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "kind": {"type": "string", "enum": ["prompt", "package"]},
+                    "kind": {"type": "string", "enum": ["prompt", "package", "skill", "bundle"]},
                     "ref": {"type": "string", "description": "Id eller slug."},
                 },
                 "required": ["kind", "ref"],
