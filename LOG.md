@@ -1,5 +1,12 @@
 # Logg
 
+## 2026-12-29 - Samordnad sökrankning för webb och Open (kandidat)
+
+- Exakt promptnamn och träff i titeln före rena taggträffar. Okända sammansättningar kan delas vid två verifierade katalogord, med huvudordet i titeln först. Frasen svår text tolkas som klarspråk i stället för svar/text.
+- Open behåller verktygens kontrakt och befintlig roll-/workflowrankning. Webbens JS-port får samma regler och befintligt skydd mot slumpträffar.
+- Lokalt 306 MCP-tester godkända och 25/25 frågor med identisk ID-ordning mellan JS/Python på samma hämtade publika DEV-metadata (251 prompter). Webbens riktade tester 21/21. Ingen drift ändrad.
+- Före merge/deploy: samordna motsvarande webbkandidat med aktuell Open 1.4-gren, verifiera CI och båda DEV-ytorna på riktigt. PROD separat.
+
 ## 2026-12-29 - Rättningar efter klienttest av 1.4.0 på DEV
 
 - Orden "skill" och "skills" ger alla skills när sökningen gäller skills ("skills" gav noll träffar).
