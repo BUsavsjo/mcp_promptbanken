@@ -10,12 +10,11 @@ anropar verktyg, och bara det anrop servern förberett i förhandsvisningen;
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
 
-from connect_service import personal
 from connect_service import skills as sk
 
 MIME_TYPE = "text/html;profile=mcp-app"
@@ -107,34 +106,25 @@ def _text(value: object) -> str:
     return str(value)
 
 
-def _used_fields(name: str, arguments: Mapping[str, object]) -> dict[str, object]:
-    """Bara de fält som just det här verktyget sparar. Övriga argument får aldrig visas som om de gällde."""
-    source: object = None
-    known: Iterable[str] = sk.SPEC_FIELDS
-    if name == "create_my_skill":
-        source = arguments.get("skill")
-    elif name == "update_my_skill":
-        source = arguments.get("changes")
-    elif name == "save_my_way_of_working" and arguments.get("delete") is not True and arguments.get("convert_to_skill") is not True:
-        source, known = arguments, personal.WAY_FIELDS
-    return {key: source[key] for key in known if key in source} if isinstance(source, Mapping) else {}
+def _details(payload: Mapping[str, object]) -> list[dict[str, str]]:
+    """Allt som sparas, oavkortat, så att användaren kan läsa det innan Ja.
 
-
-def _details(name: str, arguments: Mapping[str, object], payload: Mapping[str, object]) -> list[dict[str, str]]:
-    """Allt som sparas, oavkortat, så att användaren kan läsa det innan Ja."""
-    fields = _used_fields(name, arguments)
-    labels = {**personal.WAY_FIELDS, **{key: label.capitalize() for key, label in sk.FIELD_LABELS.items()}}
-    details = [{"label": labels.get(key, key), "text": _text(value)} for key, value in fields.items()]
-    if name == "restore_my_version":
-        for change in payload.get("changes") or []:  # type: ignore[union-attr]
-            key = str(change.get("field"))
-            details.append({"label": f"{labels.get(key, key)} blir", "text": _text(change.get("after"))})
+    Läser bara vad work_layer säger att det sparar (saves), aldrig anropets argument:
+    ett argument som verktyget struntar i får inte se ut som om det gällde.
+    """
+    saves = payload.get("saves")
+    saves = saves if isinstance(saves, Mapping) else {}
+    details = [{"label": str(label), "text": _text(value)} for label, value in _labelled(saves.get("fields"))]
     if payload.get("skill_md"):
-        # Serverns egen text visas alltid, vad anropet än innehöll.
         details.append({"label": "Hela innehållet", "text": str(payload["skill_md"])})
-    if arguments.get("note") and (name in ("save_my_profile", "update_my_skill") or (name == "save_my_way_of_working" and fields)):
-        details.append({"label": "Anteckning", "text": _text(arguments["note"])})
+    if saves.get("note"):
+        details.append({"label": "Anteckning", "text": _text(saves["note"])})
     return details
+
+
+def _labelled(fields: object) -> list[tuple[str, object]]:
+    labels = {key: label.capitalize() for key, label in sk.FIELD_LABELS.items()}
+    return [(labels.get(str(key), str(key)), value) for key, value in fields.items()] if isinstance(fields, Mapping) else []
 
 
 def confirm_meta(name: str, arguments: Mapping[str, object], payload: Mapping[str, object], state: str) -> dict[str, object]:
@@ -144,4 +134,4 @@ def confirm_meta(name: str, arguments: Mapping[str, object], payload: Mapping[st
     preview_state stoppar servern anropet om underlaget har ändrats sedan dess.
     """
     call = {**arguments, "confirmed": True, "request_id": str(uuid4()), "preview_state": state}
-    return {"promptbanken/confirm": {"name": name, "arguments": call, "details": _details(name, arguments, payload)}}
+    return {"promptbanken/confirm": {"name": name, "arguments": call, "details": _details(payload)}}

@@ -20,7 +20,7 @@ from connect_service import widgets
 from connect_service import work_layer as wl
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_VERSION = "0.8.3"
+SERVER_VERSION = "0.8.4"
 
 tool_logger = logging.getLogger("connect.tools")
 _SAFE_TARGET = re.compile(r"^(?:skill:|mitt:|katalog:)?[a-z0-9][a-z0-9-]{0,63}$")
@@ -478,7 +478,8 @@ def create_app(
             payload = _work_layer_call(layer, name, arguments, token, subject)
             if isinstance(payload, Mapping) and payload.get("version") is not None:
                 tool_logger.info("tool_result name=%s target=%s version=%s status=%s", name, _log_target(arguments), payload.get("version"), payload.get("status", "-"))
-            result = _tool_result(payload)
+            # saves är till för kortet; modellen får samma svar som förut.
+            result = _tool_result({key: value for key, value in payload.items() if key != "saves"})
             if widgets.TOOL_WIDGETS.get(name) == "my-confirm" and payload.get("status") == "preview":
                 state = layer.preview_state(token, name, arguments, payload)
                 result["_meta"] = widgets.confirm_meta(name, arguments, payload, state)

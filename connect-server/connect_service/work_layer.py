@@ -708,7 +708,7 @@ class WorkLayer:
             return _blocked(findings, changes_view)
         confirm_text = self._profile_confirm_text(current, new_doc, ways)
         if arguments.get("confirmed") is not True:
-            return {**_preview(changes_view, new_doc["version"]), "confirm_text": confirm_text}
+            return {**_preview(changes_view, new_doc["version"]), "confirm_text": confirm_text, "saves": {"note": _note(arguments)}}
         request_id = _request_id(arguments)
         content = personal.render_profile(new_doc)
         with _personal_write():
@@ -777,7 +777,8 @@ class WorkLayer:
             return _blocked(findings, changes_view)
         confirm_text = self._way_confirm_text(current, new_doc)
         if arguments.get("confirmed") is not True:
-            return {**_preview(changes_view, new_doc["version"]), "id": personal.way_id(new_doc), "confirm_text": confirm_text}
+            return {**_preview(changes_view, new_doc["version"]), "id": personal.way_id(new_doc), "confirm_text": confirm_text,
+                    "saves": {"fields": {personal.WAY_FIELDS[key]: new_doc.get(key) for key in fields}, "note": _note(arguments)}}
         request_id = _request_id(arguments)
         title = f"{new_doc['name']} (mitt arbetssätt)"[:200]
         summary = str(new_doc["purpose"])[:500]
@@ -835,7 +836,8 @@ class WorkLayer:
             detail = self._way_confirm_text(doc, new_doc)
         confirm_text = "Går tillbaka till hur det var tidigare. " + detail
         if arguments.get("confirmed") is not True:
-            return {**_preview(changes_view, new_doc["version"]), "confirm_text": confirm_text}
+            return {**_preview(changes_view, new_doc["version"]), "confirm_text": confirm_text,
+                    "saves": {"fields": {personal.WAY_FIELDS.get(str(c.get("field")), str(c.get("field"))): c.get("after") for c in changes_view}}}
         request_id = _request_id(arguments)
         with _personal_write():
             if target == "profile":
@@ -1005,6 +1007,7 @@ class WorkLayer:
                 "id": sid,
                 "will_become_version": 1,
                 "confirm_text": confirm_text,
+                "saves": {"fields": {key: spec[key] for key in sk.SPEC_FIELDS if spec.get(key) not in (None, [], "")}},
                 "skill_md": result.get("skill_md"),
                 "message": "Inget är sparat. Visa confirm_text och spara med confirmed: true och ett nytt request_id först efter ett uttryckligt ja.",
             }
@@ -1070,6 +1073,7 @@ class WorkLayer:
                     {"field": field, "before": _clip(base.get(field)), "after": _clip(normalized.get(field))} for field in fields
                 ],
                 "confirm_text": confirm_text,
+                "saves": {"fields": {field: new_spec.get(field) for field in fields}, "note": arguments.get("note")},
                 "skill_md": result.get("skill_md"),
                 "message": "Inget är sparat. Visa confirm_text och spara med confirmed: true och ett nytt request_id först efter ett uttryckligt ja.",
         }
@@ -1551,11 +1555,12 @@ class WorkLayer:
             if use_when[:4].casefold() == "när ":
                 use_when = use_when[4:]
             return f"Nytt arbetssätt: ”{name}”. Används när: {use_when}.{base} Vill du spara det?"
+        changed = [label.lower() for key, label in personal.WAY_FIELDS.items() if key != "active" and current.get(key) != new_doc.get(key)]
+        also = f" Ändrar även: {', '.join(changed)}." if changed else ""
         if current.get("active", True) and not new_doc.get("active", True):
-            return f"Stänger av ditt arbetssätt ”{name}”. Det finns kvar och kan slås på igen. Vill du spara det?"
+            return f"Stänger av ditt arbetssätt ”{name}”. Det finns kvar och kan slås på igen.{also} Vill du spara det?"
         if not current.get("active", True) and new_doc.get("active", True):
-            return f"Slår på ditt arbetssätt ”{name}” igen. Vill du spara det?"
-        changed = [personal.WAY_FIELDS[key].lower() for key in personal.WAY_FIELDS if current.get(key) != new_doc.get(key)]
+            return f"Slår på ditt arbetssätt ”{name}” igen.{also} Vill du spara det?"
         return f"Ändrar ditt arbetssätt ”{name}”: {', '.join(changed)}. Vill du spara det?"
 
     def _target(self, token: str, target: str) -> tuple[str, dict[str, object]]:

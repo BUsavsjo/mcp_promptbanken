@@ -11,6 +11,7 @@ from connect_service.app import create_app
 from connect_service.supports import SupportCatalog
 from tests.fakes import TOKEN
 from tests.test_bundles import PROMPT_ID, BundleLibrary
+from tests.test_work_layer import legacy_way
 
 RESOURCE = "https://connect-dev.promptbanken.se/mcp"
 
@@ -252,12 +253,52 @@ def test_the_card_never_shows_text_the_tool_does_not_use(client):
     assert "SKENTEXT" not in shown("save_my_way_of_working", {"id": sid, "delete": True, **decoy, "note": "SKENTEXT"})
 
 
+WAY = {"name": "Leverantörssvar", "purpose": "Svara leverantörer.", "use_when": "När en leverantör ska få svar.",
+       "not_when": "Vid enkla kvitton.", "instructions": "Skilj krav från önskemål."}
+
+
+def details(client, arguments, name="save_my_way_of_working"):
+    return {part["label"]: part["text"] for part in prepared(client, name, arguments)["details"]}
+
+
+def test_a_way_saved_as_a_skill_shows_what_is_saved_whatever_else_is_sent(client, library):
+    # convert_to_skill gäller bara äldre arbetssätt; här sparas ändringen ändå, och då ska den synas.
+    sid = save(client, "save_my_way_of_working", WAY)["id"]
+    change = {"id": sid, "instructions": "Ny metod.", "active": False, "convert_to_skill": True, "note": "Min anteckning"}
+    shown = details(client, change)
+    assert shown["Instruktioner"] == "Ny metod." and shown["Anteckning"] == "Min anteckning"
+    # Avstängning följer inte med en innehållsändring, så kortet får inte lova den.
+    assert "Aktivt" not in shown
+    save(client, "save_my_way_of_working", change)
+    skill = call(client, "get_my_skill", {"id": sid})["structuredContent"]
+    assert skill["is_active"] is True and "Ny metod." in str(skill)
+
+
+def test_a_new_way_shows_no_note_or_status_that_is_not_saved(client):
+    shown = details(client, {**WAY, "active": False, "note": "SKENTEXT"})
+    assert "Aktivt" not in shown and "SKENTEXT" not in str(shown)
+    assert shown["Instruktioner"] == WAY["instructions"]
+
+
+def test_an_older_way_shows_its_own_fields_and_conversion_shows_the_saved_text(client, library):
+    legacy_way(wl.WorkLayer(SupportCatalog(), library), WAY)
+    changed = details(client, {"id": "mitt:leverantorssvar", "instructions": "Ny metod.", "active": False, "note": "Min anteckning"})
+    assert changed["Arbetsinstruktion"] == "Ny metod." and changed["Aktivt"] == "Nej" and changed["Anteckning"] == "Min anteckning"
+    converted = str(details(client, {"id": "mitt:leverantorssvar", "convert_to_skill": True, "instructions": "SKENTEXT", "note": "SKENTEXT"}))
+    assert WAY["instructions"] in converted and "SKENTEXT" not in converted
+
+
+def test_what_the_card_needs_is_not_part_of_the_answer_to_the_model(client):
+    assert "saves" not in call(client, "create_my_skill", {"skill": SKILL})["structuredContent"]
+
+
 def test_the_card_always_shows_the_servers_own_text():
-    preview = {"status": "preview", "skill_md": "SERVERNS TEXT"}
-    for name, arguments in (
-        ("create_my_skill", {"skill": SKILL}),
-        ("update_my_skill", {"id": "skill:x", "changes": {"instructions": "Ny."}}),
-        ("save_my_way_of_working", {"id": "mitt:x", "convert_to_skill": True, "instructions": "SKENTEXT"}),
-    ):
-        details = str(widgets.confirm_meta(name, arguments, preview, "x")["promptbanken/confirm"]["details"])
-        assert "SERVERNS TEXT" in details and "SKENTEXT" not in details
+    preview = {"status": "preview", "skill_md": "SERVERNS TEXT", "saves": {"fields": {"instructions": "Ny."}}}
+    assert "SERVERNS TEXT" in str(widgets.confirm_meta("update_my_skill", {}, preview, "x"))
+
+
+def test_the_question_names_every_change_to_an_older_way(client, library):
+    legacy_way(wl.WorkLayer(SupportCatalog(), library), WAY)
+    change = {"id": "mitt:leverantorssvar", "instructions": "Ny metod.", "active": False}
+    question = call(client, "save_my_way_of_working", change)["structuredContent"]["confirm_text"]
+    assert "Stänger av" in question and "arbetsinstruktion" in question
