@@ -246,7 +246,7 @@ def search_content(query: str = "", kind: str = "all", limit: int = DEFAULT_LIMI
 
 
 def _slug(value: str) -> str:
-    return urlsplit(value.strip()).path.strip("/").rsplit("/", 1)[-1]
+    return re.split(r"[?#]", value.strip(), maxsplit=1)[0].strip("/").rsplit("/", 1)[-1]
 
 
 def get_article(slug: str) -> dict[str, Any]:

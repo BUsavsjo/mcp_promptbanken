@@ -214,6 +214,7 @@ class LookupTests(ContentCase):
 
     def test_unknown_slugs(self) -> None:
         self.assertEqual(open_content.get_article("finns-inte")["code"], "article_not_found")
+        self.assertEqual(open_content.get_article("https://[trasig")["code"], "article_not_found")
         self.assertEqual(open_content.get_agent_skill("finns-inte")["code"], "skill_not_found")
 
 

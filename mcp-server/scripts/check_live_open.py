@@ -59,7 +59,10 @@ def check_content(client: httpx.Client, check, safe, tool, site: str) -> None:
         answer = safe(f"get_article {article['slug']} svarar", lambda article=article: tool("get_article", {"slug": article["slug"]}))
         if answer is None:
             continue
-        shown = answer.get("article", {})
+        if "article" not in answer:
+            check(f"article {article['slug']} finns", False)
+            continue
+        shown = answer["article"]
         check(f"artikel {article['slug']}", shown.get("title") == article["title"] and shown.get("full_text_available") is False and "search_words" not in shown)
         check(f"artikel {article['slug']} har fungerande länk", client.get(shown["url"]).status_code == 200)
     # Paketen på sidan är facit: version och checksumma får inte glida isär.
@@ -67,7 +70,10 @@ def check_content(client: httpx.Client, check, safe, tool, site: str) -> None:
         answer = safe(f"get_agent_skill {skill['slug']} svarar", lambda skill=skill: tool("get_agent_skill", {"slug": skill["slug"]}))
         if answer is None:
             continue
-        shown = answer.get("skill", {})
+        if "skill" not in answer:
+            check(f"skill {skill['slug']} finns", False)
+            continue
+        shown = answer["skill"]
         package = client.get(shown["download_url"])
         check(f"skill {skill['slug']} {shown.get('version')} = publicerat paket", package.status_code == 200 and hashlib.sha256(package.content).hexdigest() == shown["sha256"])
         check(f"skill {skill['slug']} lämnar inte instruktioner oombedd", shown["instructions"] is None)
