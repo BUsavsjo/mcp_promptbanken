@@ -104,6 +104,39 @@ class TextMatchTests(unittest.TestCase):
 
         self.assertEqual(_ids(rank(templates, "statistik"))[0], "exact")
 
+    def test_exact_title_and_title_word_outweigh_shorter_tag_match(self) -> None:
+        templates = [
+            _t("list", "Punktlistekollen", tags=["klarspråk"]),
+            _t("clear", "📝 Skriv om till klarspråk", tags=["klarspråk", "text", "kommunikation", "språk"]),
+        ]
+        for query in ("klarspråk", "Skriv om till klarspråk", "skriv om en svår text"):
+            with self.subTest(query=query):
+                self.assertEqual(_ids(rank(templates, query))[0], "clear")
+
+    def test_unknown_compound_splits_only_at_catalogue_words(self) -> None:
+        templates = [
+            _t("agenda", "Bygg en agenda", tags=["möte", "agenda"]),
+            _t("meeting", "Från möte till uppföljning", tags=["möte"]),
+            _t("budget", "Budget", tags=["ekonomi"]),
+        ]
+        self.assertEqual(_ids(rank(templates, "mötesagenda"))[:1], ["agenda"])
+        self.assertEqual(rank(templates, "zzxtest9876"), [])
+
+    def test_difficult_text_is_not_an_answer_or_generic_text(self) -> None:
+        templates = [
+            _t("plain", "Skriv om till klarspråk", tags=["klarspråk", "text"]),
+            _t("answer", "Granska ett svar", tags=["svar", "text"]),
+            _t("generic", "Redigera text", tags=["text"]),
+        ]
+        self.assertEqual(_ids(rank(templates, "skriv om en svår text")), ["plain"])
+
+    def test_compound_headword_in_title_beats_tag_match(self) -> None:
+        templates = [
+            _t("after", "Lås mötets resultat", tags=["möte", "agenda"]),
+            _t("agenda", "Bygg en beslutsorienterad agenda", tags=["möte", "agenda", "planering", "beslut"]),
+        ]
+        self.assertEqual(_ids(rank(templates, "mötesagenda"))[:1], ["agenda"])
+
 
 class PackageContextTests(unittest.TestCase):
     def test_package_text_finds_a_step_whose_own_text_does_not(self) -> None:
