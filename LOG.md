@@ -1,5 +1,13 @@
 # Logg
 
+## 2026-12-29 - Open 1.4.0 byggd och driftsatt på mcp-dev
+
+- `search_content`, `get_article` och `get_agent_skill` läser det index som webbplatsens bygge publicerar. Widgetarna är ombyggda.
+- Livekontroll 121 OK, 0 fel. Rapport: `docs/superpowers/tests/2026-12-29-open-1.4.0-dev-test.md`.
+- `mcp` 1.2.0 startar inte med `pydantic` 2.14. Versionen är låst; utan låsningen hade nästa bygge av prod fallit.
+- Återställningsbild på servern: `promptbanken-open-dev:rollback-1.3.0-83e7b8f`. Prod är orörd.
+- Kvar: samtalstest i ChatGPT och Claude.
+
 ## 2026-09-27 (em) - Routing först: UI som kvittens
 
 ### Gjort
