@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptbanken – artiklar och skills</title>
+<style>
+/*PB_BASE_CSS*/
+</style>
+</head>
+<body>
+<div id="app"><p class="pb-lead">Söker …</p></div>
+<script>
+/*PB_BRIDGE_JS*/
+</script>
+<script>
+(function () {
+  "use strict";
+  var KINDS = {
+    article: ["Artikel", "Artiklar"],
+    guide: ["Guide", "Guider"],
+    review: ["Recension", "Recensioner"],
+    external: ["LinkedIn", "Inlägg på LinkedIn"],
+    skill: ["Skill", "Skills"]
+  };
+
+  function kind(item) { return Object.prototype.hasOwnProperty.call(KINDS, item.kind) ? KINDS[item.kind] : ["Text", "Texter"]; }
+
+  function meta(item) {
+    var parts = [kind(item)[0]];
+    if (item.kind === "skill") {
+      if (item.version) parts.push("version " + item.version);
+      if (item.status === "beta") parts.push("beta");
+    } else {
+      if (item.date) parts.push(PB.date(item.date));
+      if (item.reading_minutes) parts.push(item.reading_minutes + " min");
+    }
+    return parts.filter(Boolean).join(" · ");
+  }
+
+  function toRow(item) {
+    var direct = !item.id && PB.safeUrl(item.url);
+    return PB.row({ title: item.title, summary: item.summary, meta: meta(item), image: item.image, external: direct }, function (button) {
+      if (direct) {
+        PB.run(button, PB.openLink(direct), "Länken öppnas i webbläsaren.", "Kunde inte öppna länken: " + direct);
+        return;
+      }
+      PB.send(button, (item.kind === "skill" ? "Visa skillen " : "Visa ") + '"' + item.title + '" (' + item.id + ") från Promptbanken.");
+    });
+  }
+
+  PB.onData(function (data) {
+    if (data && data.code === "content_unavailable") {
+      PB.notice("Artiklar och skills går inte att hämta just nu. Prompter och arbetsflöden fungerar som vanligt.", "Läs mer");
+      return;
+    }
+    if (!data || data.status === "error" || !Array.isArray(data.results)) {
+      PB.notice("Kunde inte visa träffarna. Svaret finns i chatten.", "Läs mer");
+      return;
+    }
+    var items = data.results.filter(function (item) { return item && item.title; });
+    if (!items.length) {
+      PB.notice("Inga träffar. Prova ett annat ord i chatten.", "Läs mer", ["Visa det senaste", "Visa det senaste från Promptbanken."]);
+      return;
+    }
+    var same = items.every(function (item) { return item.kind === items[0].kind; });
+    var skills = same && items[0].kind === "skill";
+    var total = typeof data.total_matches === "number" ? data.total_matches : items.length;
+    var count = total > items.length ? "De " + items.length + " mest relevanta av " + total + " träffar." : total === 1 ? "1 träff." : total + " träffar.";
+    var card = PB.card(skills ? "Skills" : "Läs mer", same ? kind(items[0])[1] : "Artiklar och skills",
+      count + (skills ? " Välj ett återanvändbart arbetssätt." : ""));
+    card.append(PB.list(items.map(toRow), PB.ui("content:" + data.content_version + items.map(function (i) { return i.id || i.title; }).join())));
+    PB.show(card);
+  });
+  PB.start(function () { PB.notice("Innehållet visas i chatten.", "Läs mer"); });
+})();
+</script>
+</body>
+</html>

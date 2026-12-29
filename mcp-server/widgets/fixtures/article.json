@@ -1,0 +1,26 @@
+{
+  "status": "ok",
+  "content_version": "06ccd4f60311",
+  "article": {
+    "slug": "gor-en-processkarta-med-ai",
+    "kind": "guide",
+    "title": "Gör en processkarta med AI: steg för steg",
+    "summary": "Följ ett praktiskt exempel, lär dig vanliga symboler och swimlanes och importera din karta med en färdig prompt eller Processkartan-skillen.",
+    "category": "AI och processkartläggning",
+    "date": "2026-12-21",
+    "reading_minutes": 7,
+    "url": "https://dev.promptbanken.se/artiklar/gor-en-processkarta-med-ai/",
+    "image": "https://dev.promptbanken.se/artiklar/gor-en-processkarta-med-ai/thumb.webp",
+    "lead": "Skriv hur jobbet går till, låt AI strukturera stegen och öppna resultatet i Processkartan. Då får du en karta som går att ändra, inte bara en bild. Du kan börja med en vanlig AI-chatt. En skill är ett alternativ, inget krav.",
+    "headings": [
+      "Beskriv hur processen fungerar i dag",
+      "Vanliga block och symboler i en processkarta",
+      "Gör en processkarta med AI utan att installera något",
+      "Installera Processkartan-skillen om du gör det ofta",
+      "Öppna resultatet i Processkartan",
+      "Läs kartan med någon som gör jobbet",
+      "Vanliga frågor om processkartor med AI"
+    ],
+    "full_text_available": false
+  }
+}

@@ -1,5 +1,20 @@
 # Beslut
 
+## 2026-12-29 - Open 1.4.0: redaktionellt innehåll och skills som sammanfattning, inte som kopia
+
+### Beslut
+- Tre nya läsverktyg: `search_content`, `get_article`, `get_agent_skill`. De nio tidigare behåller sitt 1.3.0-kontrakt; bara widgetadressen är ny (`-v2`).
+- `get_article` ger sammanfattning, rubriker och högst 400 tecken av inledningen. Hela texten läses på webbplatsen. Brödtexten finns inte ens i filen servern hämtar, bara en alfabetisk ordlista för sökningen.
+- Webbplatsens bygge är facit. `open-content.json` skapas ur samma manifest som `/skills/` och bygget stoppas om en checksumma inte stämmer.
+- Miljöerna hålls isär av adressen: servern bygger alla länkar från värden i `PROMPTBANKEN_CONTENT_URL`, tar bara emot Promptbankens egna värdnamn och följer inga omdirigeringar. Utan variabeln svarar verktygen `content_unavailable` och resten fungerar som vanligt.
+- Kopian hålls i minnet i fem minuter. Svarar inte webbplatsen används den i högst ett dygn, så att avpublicerat innehåll inte lever kvar.
+- Skills installeras aldrig. Instruktionerna lämnas bara på begäran och då från den publicerade `SKILL.md`.
+- Widgetarna är små stöd för att välja och få överblick: tre rader först, högst två åtgärder, ingen inre rullning, ingen helskärm. Stegindikatorn visar valt steg, aldrig att tidigare steg är klara. Detta ersätter raden "används nu" och bockarna från 1.3.0. Filterknapparna på paketkortet är borttagna; typen står på varje rad.
+- `initialize` lämnar en kort instruktion om vilken väg som passar vilken fråga.
+
+### Varför
+Målet är hjälp direkt i samtalet, med webbplatsen som källa för den som vill läsa. Se planen `docs/superpowers/plans/2026-12-29-open-1.4.0-content-and-skills.md`.
+
 ## 2026-09-27 - Promptbanken är en router för arbetssätt: UI som kvittens, inte som steg
 
 ### Beslut

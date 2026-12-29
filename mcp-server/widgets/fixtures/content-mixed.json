@@ -1,0 +1,74 @@
+{
+  "status": "ok",
+  "content_version": "06ccd4f60311",
+  "total_matches": 5,
+  "returned": 5,
+  "results": [
+    {
+      "id": "motessekreteraren",
+      "kind": "skill",
+      "title": "Mötessekreteraren",
+      "summary": "Gör möten handlingsbara: vad beslutades, vem gör vad och vad är öppet.",
+      "category": "Skill",
+      "date": null,
+      "reading_minutes": null,
+      "version": "1.1.0",
+      "status": "beta",
+      "url": "https://dev.promptbanken.se/skills/motessekreteraren/",
+      "image": "https://dev.promptbanken.se/images/skills/motessekreteraren-480.webp"
+    },
+    {
+      "id": "transkribera-fysiska-moten-i-copilot",
+      "kind": "guide",
+      "title": "Så transkriberar du ett fysiskt möte i Copilot",
+      "summary": "Spela in fysiska möten direkt i Copilot på mobilen. Följ stegen i appen och se vad du behöver kontrollera när flera pratar.",
+      "category": "Copilot på mobilen",
+      "date": "2026-12-14",
+      "reading_minutes": 3,
+      "version": null,
+      "status": null,
+      "url": "https://dev.promptbanken.se/artiklar/transkribera-fysiska-moten-i-copilot/",
+      "image": "https://dev.promptbanken.se/artiklar/transkribera-fysiska-moten-i-copilot/thumb.webp"
+    },
+    {
+      "id": "motesanteckningar-med-ai",
+      "kind": "guide",
+      "title": "Från mötesanteckningar till beslut och nästa steg med AI",
+      "summary": "Ett före- och efterexempel på hur du skiljer beslut, uppdrag och förslag åt utan att AI fyller i det som saknas.",
+      "category": "Möten och uppföljning",
+      "date": "2026-11-28",
+      "reading_minutes": 2,
+      "version": null,
+      "status": null,
+      "url": "https://dev.promptbanken.se/artiklar/motesanteckningar-med-ai/",
+      "image": null
+    },
+    {
+      "id": null,
+      "kind": "external",
+      "title": "Formelle Peter, Mötes-Maja eller Kritiska Karin – vilken AI-kollega behöver du?",
+      "summary": "Hur du utgår från en färdig prompt i Promptbanken och skapar en egen AI-kollega, med Formelle Peter som exempel. En AI kan ha olika tonlägen för olika uppgifter, men får aldrig hitta på beslut, ansvariga eller fakta. Du behöver ingen teknisk kunskap, bara svara på några frågor.",
+      "category": "AI-assistenter",
+      "date": "2026-11-09",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://se.linkedin.com/pulse/formelle-peter-m%C3%B6tes-maja-eller-kritiska-karin-vilken-peter-wenstr%C3%B6m-l7r4e",
+      "image": "https://dev.promptbanken.se/artiklar/formelle-peter.jpg"
+    },
+    {
+      "id": "processkartan",
+      "kind": "skill",
+      "title": "Processkartan",
+      "summary": "Gör en processbeskrivning till en processkarta som du klistrar in i Processkartan.",
+      "category": "Skill",
+      "date": null,
+      "reading_minutes": null,
+      "version": "1.4.0",
+      "status": "beta",
+      "url": "https://dev.promptbanken.se/skills/processkartan/",
+      "image": "https://dev.promptbanken.se/images/skills/processkartan-480.webp"
+    }
+  ],
+  "hint": null
+}

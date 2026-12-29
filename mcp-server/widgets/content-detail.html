@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptbanken – artikel eller skill</title>
+<style>
+/*PB_BASE_CSS*/
+.cover { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; background: var(--pb-tint); }
+.parts, .steps { padding-left: 20px; }
+.steps { display: grid; gap: 6px; }
+.steps span { display: block; color: var(--pb-muted); }
+@media (min-width: 480px) {
+  .pb-card.with-cover { grid-template-columns: minmax(0, 1fr) 200px; column-gap: 16px; }
+  .with-cover > * { grid-column: 1 / -1; }
+  .with-cover > h2, .with-cover > .pb-lead { grid-column: 1; }
+  .with-cover > .cover { grid-column: 2; grid-row: 2 / span 2; }
+}
+</style>
+</head>
+<body>
+<div id="app"><p class="pb-lead">Hämtar …</p></div>
+<script>
+/*PB_BRIDGE_JS*/
+</script>
+<script>
+(function () {
+  "use strict";
+  var el = PB.el;
+  var KIND = { article: "Artikel", guide: "Guide", review: "Recension" };
+  var MAX_PARTS = 4;
+
+  function withCover(card, url) {
+    var image = PB.image(url, "cover");
+    if (!image) return;
+    image.addEventListener("error", function () { card.classList.remove("with-cover"); });
+    card.classList.add("with-cover");
+    card.insertBefore(image, card.querySelector("h2"));
+  }
+
+  function renderArticle(article) {
+    var kind = KIND[article.kind] || "Text";
+    var card = PB.card(kind, article.title, article.summary);
+    withCover(card, article.image);
+    var headings = Array.isArray(article.headings) ? article.headings : [];
+    if (headings.length) {
+      var parts = el("ul", "parts");
+      headings.slice(0, MAX_PARTS).forEach(function (text) { parts.append(el("li", null, text)); });
+      card.append(el("strong", null, "Det här läser du om"), parts);
+      if (headings.length > MAX_PARTS) card.append(el("p", "pb-small", "och " + (headings.length - MAX_PARTS) + " avsnitt till"));
+    }
+    var source = [kind, article.date && "publicerad " + PB.date(article.date), article.category, article.reading_minutes && article.reading_minutes + " min"];
+    card.append(el("p", "pb-meta", source.filter(Boolean).join(" · ")));
+    var url = PB.safeUrl(article.url);
+    card.append(PB.actions(
+      PB.button("Hitta relaterad skill", "pb-secondary", function (b) {
+        PB.send(b, 'Finns det en skill hos Promptbanken som hör ihop med "' + article.title + '"?');
+      }),
+      url ? PB.link("Läs originalet ↗", "pb-primary", url) : ""
+    ));
+    PB.show(card);
+  }
+
+  function renderSkill(skill) {
+    var card = PB.card("Skill", skill.name, skill.tagline || skill.summary);
+    withCover(card, skill.image);
+    var facts = ["Version " + skill.version, skill.status === "beta" && "beta", skill.mcp && "MCP: " + String(skill.mcp).toLowerCase()];
+    card.append(el("p", "pb-meta", facts.filter(Boolean).join(" · ")));
+
+    var panel = el("div", "pb-details");
+    var steps = el("ol", "steps");
+    (Array.isArray(skill.steps) ? skill.steps : []).forEach(function (step) {
+      var item = el("li");
+      item.append(el("strong", null, step.title), el("span", null, step.text));
+      steps.append(item);
+    });
+    panel.append(el("strong", null, "Så arbetar skillen"), steps);
+    var url = PB.safeUrl(skill.url);
+    card.append(PB.actions(
+      steps.childNodes.length ? PB.toggle(PB.ui("skill:" + skill.slug + skill.version), "Visa arbetssätt", "Dölj arbetssätt", panel) : "",
+      url ? PB.link("Öppna skillens sida ↗", "pb-primary", url) : ""
+    ), panel, el("p", "pb-small", "Inget installeras. På sidan finns senaste versionen och hur du lägger till den i ditt AI-verktyg."));
+    PB.show(card);
+  }
+
+  PB.onData(function (data) {
+    if (data && data.status === "ok" && data.article) { renderArticle(data.article); return; }
+    if (data && data.status === "ok" && data.skill) { renderSkill(data.skill); return; }
+    var code = data && data.code;
+    if (code === "article_not_found") {
+      PB.notice("Texten finns inte längre på Promptbanken.", "Artikel", ["Visa det senaste", "Visa det senaste från Promptbanken."]);
+    } else if (code === "skill_not_found") {
+      PB.notice("Skillen finns inte längre hos Promptbanken.", "Skill", ["Visa alla skills", "Visa Promptbankens skills."]);
+    } else if (code === "content_unavailable") {
+      PB.notice("Artiklar och skills går inte att hämta just nu. Försök igen om en stund.", "Läs mer");
+    } else {
+      PB.notice("Kunde inte visa innehållet. Svaret finns i chatten.", "Läs mer");
+    }
+  });
+  PB.start(function () { PB.notice("Innehållet visas i chatten.", "Läs mer"); });
+})();
+</script>
+</body>
+</html>

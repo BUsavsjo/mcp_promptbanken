@@ -1,0 +1,54 @@
+{
+  "status": "ok",
+  "content_version": "06ccd4f60311",
+  "skill": {
+    "slug": "processkartan",
+    "name": "Processkartan",
+    "tagline": "Gör en processbeskrivning till en processkarta som du klistrar in i Processkartan.",
+    "summary": "Processkartan-skillen gör om en processbeskrivning, mötesanteckningar eller en idé till Processkartans format och kontrollerar filen. Du klistrar sedan in JSON:en i Processkartan, som ritar kartan med en rad per roll, beslut och slingor. Skillen skriver roller i stället för personnamn och hittar inte på ansvar.",
+    "status": "beta",
+    "version": "1.4.0",
+    "sha256": "8c8932ad7da3d1c1f2d3ae19130f754fe7bc0cd378859005eeedb7b1bb67f4a5",
+    "audience": [
+      "Verksamhetsutvecklare och processledare",
+      "Samordnare och handläggare",
+      "Chefer som vill se ett flöde"
+    ],
+    "tasks": [
+      "Göra en karta av en beskrivning eller mötesanteckningar",
+      "Ändra en befintlig karta som exporterats som JSON",
+      "Se var en process har beslut, slingor och slut"
+    ],
+    "steps": [
+      {
+        "title": "Läsa underlaget",
+        "text": "Roller, steg, beslut, slingor och slut. Högst tre frågor om något avgörande är oklart."
+      },
+      {
+        "title": "Skriva filen",
+        "text": "Processen beskrivs som data i Processkartans format. Skillen ritar aldrig själv."
+      },
+      {
+        "title": "Kontrollera",
+        "text": "Samma kontroll som Processkartans import, med ett skript eller en checklista."
+      },
+      {
+        "title": "Lämna över",
+        "text": "Fil, JSON att klistra in, länk och nästa steg, alltid med."
+      }
+    ],
+    "not_for": [
+      "BPMN-modellering",
+      "Projektplaner",
+      "Organisationsscheman"
+    ],
+    "example_prompt": "Gör en processkarta av den här processbeskrivningen: handläggaren registrerar ansökan, ber om komplettering om något saknas, chefen beslutar och beslutet skickas till sökanden.",
+    "mcp": "Valfri",
+    "repository_url": null,
+    "url": "https://dev.promptbanken.se/skills/processkartan/",
+    "download_url": "https://dev.promptbanken.se/skills/processkartan/skill.zip",
+    "image": "https://dev.promptbanken.se/images/skills/processkartan-480.webp",
+    "instructions_available": false,
+    "instructions": null
+  }
+}

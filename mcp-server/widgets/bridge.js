@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var PROTOCOL_VERSION = "2026-01-26";
-  var APP_INFO = { name: "promptbanken-widgets", version: "1.3.0" };
+  var APP_INFO = { name: "promptbanken-widgets", version: "1.4.0" };
   var FALLBACK_MS = 2000;
   var INIT_TIMEOUT_MS = 60000;
   var REQUEST_TIMEOUT_MS = 10000;
@@ -138,17 +138,18 @@
     if (message.method === "ui/notifications/host-context-changed") applyContext(params);
   });
 
-  var NAMED_COLORS = {
-    blue: "#2563eb", indigo: "#4f46e5", violet: "#7c3aed", purple: "#9333ea",
-    pink: "#db2777", red: "#dc2626", orange: "#ea580c", amber: "#d97706",
-    yellow: "#ca8a04", lime: "#65a30d", green: "#16a34a", emerald: "#059669",
-    teal: "#0d9488", cyan: "#0891b2", sky: "#0284c7", slate: "#475569", gray: "#6b7280"
-  };
-  var NAMED_ICONS = {
-    message: "💬", image: "🖼️", library: "📚", sparkles: "✨", chart: "📊",
-    calendar: "📅", check: "✅", compass: "🧭", document: "📄", lightbulb: "💡",
-    people: "👥", shield: "🛡️", target: "🎯", workflow: "➜"
-  };
+  /* Listor börjar kort: tre rader, sedan fem till i taget. */
+  var FIRST_ROWS = 3;
+  var MORE_ROWS = 5;
+  var ui = { key: null };
+
+  function safeUrl(url) { return typeof url === "string" && /^https:[/]{2}/.test(url) ? url : null; }
+
+  /* En värd får svara med isError i stället för att avvisa anropet. */
+  function accepted(result) {
+    if (result && result.isError) throw new Error("refused");
+    return result;
+  }
 
   var PB = {
     onData: function (handler) { handlers.push(handler); },
@@ -156,11 +157,12 @@
       if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
         document.documentElement.setAttribute("data-theme", "dark");
       }
+      if (openai()) applyContext({ theme: openai().theme });
       observeSize();
       request("ui/initialize", {
         protocolVersion: PROTOCOL_VERSION,
         appInfo: APP_INFO,
-        appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }
+        appCapabilities: { availableDisplayModes: ["inline"] }
       }, INIT_TIMEOUT_MS, onInitialized).then(onInitialized).catch(function () {});
       window.addEventListener("openai:set_globals", function () { if (!received) fromOpenAi(); });
       setTimeout(function () {
@@ -169,55 +171,157 @@
       }, FALLBACK_MS);
     },
     sendMessage: function (text) {
-      if (connected) return request("ui/message", { role: "user", content: [{ type: "text", text: text }] });
+      if (connected) return request("ui/message", { role: "user", content: [{ type: "text", text: text }] }).then(accepted);
       var host = openai();
       if (host && host.sendFollowUpMessage) return host.sendFollowUpMessage({ prompt: text });
       return Promise.reject(new Error("no host"));
     },
-    canFullscreen: function () {
-      var modes = hostContext.availableDisplayModes;
-      if (Array.isArray(modes)) return modes.indexOf("fullscreen") !== -1;
+    openLink: function (url) {
+      if (connected) return request("ui/open-link", { url: url }).then(accepted);
       var host = openai();
-      return Boolean(host && host.requestDisplayMode);
-    },
-    requestFullscreen: function () {
-      if (connected && Array.isArray(hostContext.availableDisplayModes)) {
-        return request("ui/request-display-mode", { mode: "fullscreen" });
-      }
-      var host = openai();
-      if (host && host.requestDisplayMode) return host.requestDisplayMode({ mode: "fullscreen" });
+      if (host && host.openExternal) return Promise.resolve(host.openExternal({ href: url }));
       return Promise.reject(new Error("no host"));
     },
-    getState: function () { var host = openai(); return (host && host.widgetState) || null; },
-    setState: function (state) { var host = openai(); if (host && host.setWidgetState) host.setWidgetState(state); },
+    /* Lokalt läge (utfällt, antal rader) överlever att värden ritar om samma svar. */
+    ui: function (key) {
+      if (ui.key === key) return ui;
+      var host = openai();
+      var saved = host && host.widgetState;
+      ui = saved && saved.key === key ? Object.assign({}, saved) : { key: key };
+      return ui;
+    },
+    saveUi: function () {
+      var host = openai();
+      if (host && host.setWidgetState) host.setWidgetState(Object.assign({}, ui));
+      scheduleSize();
+    },
     el: function (tag, className, text) {
       var node = document.createElement(tag);
       if (className) node.className = className;
       if (text !== undefined && text !== null) node.textContent = String(text);
       return node;
     },
-    notice: function (container, text) { container.replaceChildren(PB.el("p", "pb-notice", text)); },
-    areaColor: function (slug) {
-      var hash = 0;
-      String(slug || "").split("").forEach(function (c) { hash = (hash * 31 + c.charCodeAt(0)) >>> 0; });
-      return "hsl(" + (hash % 360) + " 55% 50%)";
+    button: function (text, className, onClick) {
+      var node = PB.el("button", className, text);
+      node.type = "button";
+      node.addEventListener("click", function () { onClick(node); });
+      return node;
     },
-    safeColor: function (value, slug) {
-      if (typeof value === "string" && /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)) return value;
-      if (typeof value === "string" && Object.prototype.hasOwnProperty.call(NAMED_COLORS, value.toLowerCase())) {
-        return NAMED_COLORS[value.toLowerCase()];
+    /* Kortets ram. Statusraden är det enda som läses upp när något ändras. */
+    card: function (label, title, description) {
+      var node = PB.el("section", "pb-card");
+      var head = PB.el("p", "pb-label");
+      var mark = PB.el("span", "pb-mark", "▤");
+      mark.setAttribute("aria-hidden", "true");
+      head.append(mark, PB.el("span", null, "Promptbanken · " + label));
+      node.append(head);
+      if (title) node.append(PB.el("h2", null, title));
+      if (description) node.append(PB.el("p", "pb-lead", description));
+      return node;
+    },
+    show: function (card) {
+      var status = PB.el("p", "pb-status");
+      status.setAttribute("role", "status");
+      card.append(status);
+      document.getElementById("app").replaceChildren(card);
+      scheduleSize();
+    },
+    notice: function (text, label, message) {
+      var card = PB.card(label || "Meddelande", null, text);
+      if (message) card.append(PB.actions(PB.button(message[0], "pb-primary", function (b) { PB.send(b, message[1]); })));
+      PB.show(card);
+    },
+    actions: function () {
+      var node = PB.el("div", "pb-actions");
+      node.append.apply(node, arguments);
+      return node;
+    },
+    status: function (text, failed) {
+      var node = document.querySelector(".pb-status");
+      if (!node) return;
+      node.textContent = text;
+      node.classList.toggle("pb-failed", Boolean(failed));
+      scheduleSize();
+    },
+    run: function (button, promise, done, failed) {
+      button.disabled = true;
+      PB.status("");
+      promise.then(function () { PB.status(done); }, function () { PB.status(failed, true); })
+        .then(function () { button.disabled = false; });
+    },
+    send: function (button, text) {
+      PB.run(button, PB.sendMessage(text), "Skickat till chatten.", "Kunde inte skicka. Skriv i chatten: " + text);
+    },
+    link: function (text, className, url) {
+      return PB.button(text, className, function (b) {
+        PB.run(b, PB.openLink(url), "Länken öppnas i webbläsaren.", "Kunde inte öppna länken: " + url);
+      });
+    },
+    toggle: function (state, shown, hidden, panel) {
+      function draw() {
+        panel.hidden = !state.open;
+        button.textContent = state.open ? hidden : shown;
+        button.setAttribute("aria-expanded", String(Boolean(state.open)));
       }
-      return PB.areaColor(slug);
+      var button = PB.button("", "pb-secondary", function () { state.open = !state.open; draw(); PB.saveUi(); });
+      draw();
+      return button;
+    },
+    image: function (url, className) {
+      if (!safeUrl(url)) return null;
+      var node = PB.el("img", className);
+      node.alt = "";
+      node.addEventListener("error", function () { node.remove(); scheduleSize(); });
+      node.addEventListener("load", scheduleSize);
+      node.src = url;
+      return node;
+    },
+    row: function (item, onClick) {
+      var button = PB.button("", "pb-row", onClick);
+      var image = item.image && PB.image(item.image, "pb-thumb");
+      if (image) button.append(image);
+      if (item.number) button.append(PB.el("span", "pb-number", item.number));
+      var text = PB.el("span", "pb-row-text");
+      text.append(PB.el("strong", null, item.title));
+      if (item.summary) text.append(PB.el("span", "pb-row-summary", item.summary));
+      if (item.meta) text.append(PB.el("span", "pb-meta", item.meta));
+      var arrow = PB.el("span", "pb-arrow", item.external ? "↗" : "›");
+      arrow.setAttribute("aria-hidden", "true");
+      button.append(text, arrow);
+      if (item.current) button.setAttribute("aria-current", "step");
+      var li = PB.el("li");
+      li.append(button);
+      return li;
+    },
+    list: function (rows, state) {
+      var wrap = PB.el("div", "pb-list");
+      var list = PB.el("ul", "pb-rows");
+      var more = PB.button("", "pb-more", function () {
+        var from = state.rows;
+        state.rows += MORE_ROWS;
+        draw();
+        PB.saveUi();
+        var next = list.children[from];
+        if (next) next.firstChild.focus();
+      });
+      function draw() {
+        state.rows = state.rows || FIRST_ROWS;
+        rows.slice(list.children.length, state.rows).forEach(function (row) { list.append(row); });
+        var left = rows.length - list.children.length;
+        more.hidden = left <= 0;
+        more.textContent = left > MORE_ROWS ? "Visa " + MORE_ROWS + " till av " + left : "Visa " + left + " till";
+      }
+      draw();
+      wrap.append(list, more);
+      return wrap;
+    },
+    safeUrl: safeUrl,
+    date: function (value) {
+      var date = new Date(String(value) + "T12:00:00");
+      return isNaN(date) ? "" : date.toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" });
     },
     typeLabel: function (type) {
       return type === "workflow" ? "Arbetsflöde" : type === "collection" ? "Samling" : "Paket";
-    },
-    typeIcon: function (iconKey, type) {
-      if (typeof iconKey === "string" && Object.prototype.hasOwnProperty.call(NAMED_ICONS, iconKey.toLowerCase())) {
-        return NAMED_ICONS[iconKey.toLowerCase()];
-      }
-      if (typeof iconKey === "string" && iconKey.length > 0 && iconKey.length <= 4) return iconKey;
-      return type === "workflow" ? "➜" : "▦";
     }
   };
   window.PB = PB;

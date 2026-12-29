@@ -1,0 +1,30 @@
+{
+  "status": "ok",
+  "content_version": "06ccd4f60311",
+  "article": {
+    "slug": "ai-prompts-for-jobbet",
+    "kind": "guide",
+    "title": "10 AI-prompts för jobbet",
+    "summary": "Tio svenska mallar för mejl, möten, beslut och research. Prova ett exempel och öppna originalmallen i katalogen.",
+    "category": "Promptmallar",
+    "date": "2026-11-28",
+    "reading_minutes": 4,
+    "url": "https://dev.promptbanken.se/artiklar/ai-prompts-for-jobbet/",
+    "image": null,
+    "lead": "Promptbanken · Praktisk guide",
+    "headings": [
+      "Skriva tydligare mejl",
+      "Redigera utan att tappa tonen",
+      "Få ordning på mötesanteckningar",
+      "Göra en rutin till en checklista",
+      "Hitta svagheter i en plan",
+      "Se en förändring ur flera perspektiv",
+      "Jämföra alternativ inför ett beslut",
+      "Göra behov till konkreta funktionskrav",
+      "Värdera källor i ett researchunderlag",
+      "Göra en sista kontroll före användning",
+      "När en prompt inte räcker"
+    ],
+    "full_text_available": false
+  }
+}

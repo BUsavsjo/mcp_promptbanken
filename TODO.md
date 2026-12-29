@@ -10,6 +10,9 @@
 8. [ ] **(Low)** Rate limit på `save_workspace_prompt` skyddar inte mot spam av helt ogiltiga nyckelhashar (de avvisas innan räknarens SELECT körs i `save_prompt_for_key`) — skyddar korrekt mot en giltig nyckel som missbrukas, vilket är huvudscenariot. Överväg IP-baserad eller Caddy-nivå-begränsning om ogiltig-nyckel-spam blir ett verkligt problem.
 
 ## Nästa steg
+- [ ] **Testa 1.4.0 i riktiga värdar:** uppdatera connectorn mot `https://mcp-dev.promptbanken.se/mcp` i ChatGPT och Claude, mobil och dator. Kontrollera särskilt bilder, "Läs originalet" och att modellen väljer rätt väg utan att bli tillsagd.
+- [ ] **Före produktion av 1.4.0:** publicera `open-content.json` på promptbanken.se, sätt `PROMPTBANKEN_CONTENT_URL` i prod, uppdatera integritetssidan och OpenAI-ansökan (tolv verktyg), byt pluginets adresser till prod och frys `contracts/promptbanken-open-1.4.0.tools.json`.
+- [ ] **(Low) `/mcp` kör verktygen i händelseslingan:** ett långsamt svar från Supabase eller webbplatsen (högst 3 s per försök, ett försök per minut) fördröjer andra anrop. `/admin` använder redan trådpool.
 - [x] **Routing först och mobil-UI för 1.3.0 (2026-09-27):** aktiv-rad "används nu", tre lägen i stegvisaren, 5 paket först och radlista på mobil, verkligt `template_count`, `packages` på mallar, routinginstruktioner. Deployat till dev, livekontroll 0 fel, simulerat mobiltest 6/6.
 - [ ] **Mobiltest i ChatGPT igen:** gör Refresh på connectorn och kör handoverns flöden (konsekvensanalys, medborgarmejl, steg 2 i Från behov till effekt, "vad finns för chefer").
 - [ ] **(Low) WCAG AA-kontroll av kontrasten** på stegvisarens "Nästa:"-rad och andra dämpade texter på mobil.

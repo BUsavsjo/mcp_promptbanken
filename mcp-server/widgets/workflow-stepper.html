@@ -6,29 +6,14 @@
 <title>Promptbanken – paketets steg</title>
 <style>
 /*PB_BASE_CSS*/
-.head { display: grid; gap: 6px; justify-items: start; margin-bottom: 12px; }
-.head-loading { padding: 4px 0; }
-.progress-line { display: grid; gap: 4px; width: 100%; }
-.progress { width: 100%; height: 4px; border-radius: 2px; background: var(--pb-border); overflow: hidden; }
-.progress .fill { height: 100%; background: var(--pb-accent); }
-.current-label { font-size: 1rem; }
-.steps.compact, .items.compact { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
-.steps.compact .step { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--pb-border); border-radius: var(--pb-radius); background: var(--pb-bg); }
-.steps.compact .marker { min-width: 44px; text-align: center; font-size: 12px; color: var(--pb-muted); }
-.steps.compact .step.done .marker { color: #1f7a3d; }
-:root[data-theme="dark"] .steps.compact .step.done .marker { color: #7dd39a; }
-.steps.compact .step.current .marker { color: var(--pb-text); font-weight: 600; }
-.steps.compact .label { flex: 1; min-width: 0; }
-.item.compact-row { border: 1px solid var(--pb-border); border-radius: var(--pb-radius); overflow: hidden; }
-.row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; background: var(--pb-bg); border: none; text-align: left; }
-.row-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.row-intro { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chevron { color: var(--pb-muted); }
-details > summary { cursor: pointer; color: var(--pb-muted); }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.segments span { height: 6px; border-radius: 3px; background: var(--pb-border); }
+.segments .selected { background: var(--pb-accent); }
+.step { display: grid; gap: 2px; }
 </style>
 </head>
 <body>
-<div id="app" aria-live="polite"><p class="pb-notice">Laddar paketet …</p></div>
+<div id="app"><p class="pb-lead">Laddar paketet …</p></div>
 <script>
 /*PB_BRIDGE_JS*/
 </script>
@@ -36,139 +21,102 @@ details > summary { cursor: pointer; color: var(--pb-muted); }
 (function () {
   "use strict";
   var el = PB.el;
-  var app = document.getElementById("app");
 
   function stepLabel(prompt, index) {
     var raw = prompt.step_title || prompt.title || "Steg " + (index + 1);
     return String(raw).replace(/^\s*\d+\.\s+/, "");
   }
 
-  function fullscreenButton() {
-    if (!PB.canFullscreen()) return null;
-    var full = el("button", null, "Helskärm");
-    full.type = "button";
-    full.addEventListener("click", function () { PB.requestFullscreen().catch(function () {}); });
-    return full;
-  }
-
-  function renderNotFound() {
-    var wrap = el("div", "pb-notice");
-    wrap.append(el("p", null, "Paketet hittades inte."));
-    var button = el("button", "pb-primary", "Visa alla paket");
-    button.type = "button";
-    button.addEventListener("click", function () {
-      PB.sendMessage("Visa alla paket i Promptbanken.").catch(function () {});
-    });
-    wrap.append(button);
-    app.replaceChildren(wrap);
-  }
-
-  function renderInstructionLoading(pkg) {
-    var head = el("header", "head-loading");
-    head.append(el("p", "pb-muted", pkg.title || pkg.slug || "Paket"));
-    app.replaceChildren(head);
-  }
-
-  function renderWork(pkg, prompts, current) {
-    var total = prompts.length;
-    var index = current - 1;
-    var currentPrompt = prompts[index];
-    var nextPrompt = prompts[index + 1];
-    var currentLabel = stepLabel(currentPrompt, index);
-
-    var head = el("header", "head");
-    head.append(el("strong", null, pkg.title || pkg.slug || "Paket"));
-    var progressLine = el("div", "progress-line");
-    progressLine.append(el("p", "pb-muted", "Steg " + current + " av " + total));
-    var bar = el("div", "progress");
-    bar.setAttribute("aria-hidden", "true");
-    var fill = el("div", "fill");
-    fill.style.width = Math.max(0, Math.min(100, Math.round((current / total) * 100))) + "%";
-    bar.append(fill);
-    progressLine.append(bar);
-    head.append(progressLine);
-    head.append(el("strong", "current-label", currentLabel));
-    if (nextPrompt) head.append(el("p", "pb-muted", "Nästa: " + stepLabel(nextPrompt, index + 1)));
-    var full = fullscreenButton();
-    if (full) head.append(full);
-
-    var details = el("details", null);
-    details.append(el("summary", null, "Visa alla steg"));
-    var list = el("ol", "steps compact");
-    prompts.forEach(function (prompt, i) {
-      var number = i + 1;
-      var label = stepLabel(prompt, i);
-      var status = number < current ? "done" : number === current ? "current" : "todo";
-      var item = el("li", "step " + status);
-      if (status === "current") item.setAttribute("aria-current", "step");
-      var marker = el("span", "marker", status === "done" ? "✓" : status === "current" ? "pågår" : String(number));
-      marker.setAttribute("aria-hidden", "true");
-      item.append(marker, el("span", "label", label));
-      var goTo = el("button", null, "Gå till");
-      goTo.type = "button";
-      goTo.addEventListener("click", function () {
-        PB.setState({ package: pkg.slug, started: number });
-        PB.sendMessage("Gå till steg " + number + ' i "' + (pkg.title || pkg.slug) + '": ' + label + ".").catch(function () {});
-      });
-      item.append(goTo);
-      list.append(item);
-    });
-    details.append(list);
-    app.replaceChildren(head, details);
-  }
-
-  function renderExplore(pkg, prompts, type) {
-    var head = el("header", "head");
-    head.append(el("strong", null, pkg.title || pkg.slug || "Paket"));
-    head.append(el("span", "pb-badge", type === "collection" ? "Samling · " + prompts.length + " mallar" : "Arbetsflöde · " + prompts.length + " steg"));
-    var full = fullscreenButton();
-    if (full) head.append(full);
-
-    var list = el("ul", "items compact");
-    prompts.forEach(function (prompt, index) {
+  function stepRows(name, prompts, current) {
+    return prompts.map(function (prompt, index) {
       var number = index + 1;
-      var label = type === "collection" ? (prompt.title || prompt.slug || "Mall") : stepLabel(prompt, index);
-      var intro = prompt.step_intro || prompt.syfte;
-      var row = el("button", "row", null);
-      row.type = "button";
-      var textWrap = el("span", "row-text");
-      textWrap.append(el("strong", null, label));
-      if (intro) textWrap.append(el("span", "pb-muted row-intro", intro));
-      row.append(textWrap);
-      row.append(el("span", "chevron", "›"));
-      row.addEventListener("click", function () {
-        PB.setState({ package: pkg.slug, started: type === "collection" ? null : number });
-        var message = type === "collection"
-          ? 'Använd mallen "' + label + '" från paketet "' + (pkg.title || pkg.slug) + '".'
-          : 'Starta "' + (pkg.title || pkg.slug) + '" från steg ' + number + ": " + label + ".";
-        PB.sendMessage(message).catch(function () {});
+      var label = stepLabel(prompt, index);
+      return PB.row({
+        number: number,
+        title: label,
+        summary: current ? "" : prompt.step_intro || prompt.syfte,
+        current: number === current
+      }, function (button) {
+        PB.send(button, (current ? "Gå till steg " : "Börja med steg ") + number + ' i "' + name + '": ' + label + ".");
       });
-      var item = el("li", "item compact-row");
-      item.append(row);
-      list.append(item);
     });
-    app.replaceChildren(head, list);
+  }
+
+  function allSteps(rows) {
+    var list = el("ul", "pb-rows");
+    list.append.apply(list, rows);
+    return list;
+  }
+
+  function renderWork(pkg, name, prompts, current) {
+    var total = prompts.length;
+    var state = PB.ui("work:" + pkg.slug + ":" + current);
+    var card = PB.card("Arbetsflöde", name);
+    var position = el("p", "pb-meta", "Steg " + current + " av " + total);
+    var segments = el("div", "segments");
+    segments.setAttribute("aria-hidden", "true");
+    prompts.forEach(function (_, index) { segments.append(el("span", index + 1 === current ? "selected" : null)); });
+    card.append(position, segments, el("h3", null, stepLabel(prompts[current - 1], current - 1)));
+    if (current < total) card.append(el("p", "pb-lead", "Nästa: " + stepLabel(prompts[current], current)));
+
+    var panel = allSteps(stepRows(name, prompts, current));
+    var onward = current < total
+      ? PB.button("Fortsätt till steg " + (current + 1), "pb-primary", function (b) {
+        PB.send(b, "Fortsätt till steg " + (current + 1) + ' i "' + name + '": ' + stepLabel(prompts[current], current) + ".");
+      })
+      : PB.button("Avsluta arbetsflödet", "pb-primary", function (b) {
+        PB.send(b, 'Avsluta arbetsflödet "' + name + '" och sammanfatta vad vi har kommit fram till.');
+      });
+    card.append(PB.actions(PB.toggle(state, "Visa alla steg", "Dölj steg", panel), onward), panel,
+      el("p", "pb-small", "Visar valt steg, inte vilka steg som faktiskt är slutförda."));
+    PB.show(card);
+  }
+
+  function renderWorkflow(pkg, name, prompts) {
+    var card = PB.card("Arbetsflöde", name, pkg.summary);
+    card.append(el("p", "pb-meta", prompts.length + " steg. Börja från början eller välj det steg som passar."),
+      allSteps(stepRows(name, prompts, null)),
+      PB.actions(PB.button("Börja med steg 1", "pb-primary", function (b) {
+        PB.send(b, 'Börja med steg 1 i "' + name + '": ' + stepLabel(prompts[0], 0) + ".");
+      })));
+    PB.show(card);
+  }
+
+  function renderCollection(pkg, name, prompts) {
+    var card = PB.card("Samling", name, pkg.summary);
+    card.append(el("p", "pb-meta", prompts.length === 1 ? "1 mall." : prompts.length + " mallar. Välj den som passar uppgiften."));
+    card.append(PB.list(prompts.map(function (prompt) {
+      var title = prompt.title || prompt.slug || "Mall";
+      return PB.row({ title: title, summary: prompt.syfte || prompt.step_intro }, function (button) {
+        PB.send(button, 'Använd mallen "' + title + '" från paketet "' + name + '".');
+      });
+    }), PB.ui("collection:" + pkg.slug)));
+    PB.show(card);
   }
 
   PB.onData(function (data) {
-    if (data && data.code === "package_not_found") { renderNotFound(); return; }
-    if (!data || data.status === "error" || !Array.isArray(data.prompts) || !data.prompts.length) {
-      PB.notice(app, "Kunde inte visa innehållet. Svaret finns i chatten.");
+    if (data && data.code === "package_not_found") {
+      PB.notice("Paketet hittades inte.", "Paket", ["Visa alla paket", "Visa alla paket i Promptbanken."]);
       return;
     }
-    var pkg = data.package || { slug: "", title: "" };
-    var prompts = data.prompts.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    var hasPromptText = prompts.some(function (p) { return p.prompt_text; });
-    if (hasPromptText) { renderInstructionLoading(pkg); return; }
-    var type = pkg.package_type === "collection" ? "collection" : "workflow";
-    var current = typeof data.current_step === "number" ? data.current_step : null;
-    if (current !== null && type === "workflow") {
-      renderWork(pkg, prompts, current);
-    } else {
-      renderExplore(pkg, prompts, type);
+    if (!data || data.status === "error" || !Array.isArray(data.prompts) || !data.prompts.length) {
+      PB.notice("Kunde inte visa stegen. Svaret finns i chatten.", "Paket");
+      return;
     }
+    var pkg = data.package || { slug: "" };
+    var name = pkg.title || pkg.slug || "Paket";
+    var prompts = data.prompts.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    /* Prompttexten hämtas när AI:n själv ska följa stegen, inte för att visas. */
+    if (prompts.some(function (p) { return p.prompt_text; })) {
+      PB.show(PB.card(PB.typeLabel(pkg.package_type), name));
+      return;
+    }
+    if (pkg.package_type === "collection") { renderCollection(pkg, name, prompts); return; }
+    var current = data.current_step;
+    if (typeof current === "number" && prompts[current - 1]) renderWork(pkg, name, prompts, current);
+    else renderWorkflow(pkg, name, prompts);
   });
-  PB.start(function () { PB.notice(app, "Innehållet visas i chatten."); });
+  PB.start(function () { PB.notice("Innehållet visas i chatten.", "Paket"); });
 })();
 </script>
 </body>

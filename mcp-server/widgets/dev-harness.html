@@ -17,9 +17,11 @@ pre { background: #f4f5f7; padding: 8px; height: 640px; overflow: auto; font-siz
     <label>Widget <select id="widget"></select></label>
     <label>Fixture <select id="fixture"></select></label>
     <label>Tema <select id="theme"><option>light</option><option>dark</option></select></label>
-    <label>Bredd <select id="width"><option>420</option><option>360</option><option>800</option></select></label>
+    <label>Bredd <select id="width"><option>640</option><option>360</option><option>320</option></select></label>
     <label><input id="delay" type="checkbox"> Fördröj init-svar <input id="delayMs" type="number" value="7000" step="500" style="width:6em"> ms</label>
+    <label><input id="refuse" type="checkbox"> Neka åtgärder</label>
     <button id="load" type="button">Ladda</button>
+    <button id="again" type="button">Skicka svaret igen</button>
   </div>
   <iframe id="frame" title="Widget" sandbox="allow-scripts"></iframe>
 </div>
@@ -28,7 +30,9 @@ pre { background: #f4f5f7; padding: 8px; height: 640px; overflow: auto; font-siz
 var FIXTURES = {
   "package-cards": ["recommend-chef-18", "recommend-chef", "recommend-unknown", "hostile"],
   "workflow-stepper": ["workflow-step-2-of-6", "workflow-last-step", "workflow-explore", "instruction-loading", "workflow-step-3", "collection", "workflow-hidden-steps", "not-found"],
-  "template-view": ["template-medium"]
+  "template-view": ["template-medium"],
+  "content-list": ["content-mixed", "content-skills", "content-external", "content-empty", "content-unavailable", "content-hostile"],
+  "content-detail": ["article", "article-no-image", "article-not-found", "skill"]
 };
 var frame = document.getElementById("frame");
 var widgetSel = document.getElementById("widget");
@@ -84,13 +88,17 @@ window.addEventListener("message", function (event) {
       protocolVersion: "2026-01-26",
       hostInfo: { name: "dev-harness", version: "1" },
       hostCapabilities: {},
-      hostContext: { theme: themeSel.value, displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"], locale: "sv-SE" }
+      hostContext: { theme: themeSel.value, displayMode: "inline", availableDisplayModes: ["inline"], locale: "sv-SE" }
     } }); }, delay);
   } else if (message.method === "ui/notifications/initialized") {
     send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { structuredContent: currentFixture } });
   } else if (message.id !== undefined && message.method) {
-    send({ jsonrpc: "2.0", id: message.id, result: {} });
+    send({ jsonrpc: "2.0", id: message.id, result: document.getElementById("refuse").checked ? { isError: true } : {} });
   }
+});
+
+document.getElementById("again").addEventListener("click", function () {
+  send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: { structuredContent: currentFixture } });
 });
 
 document.getElementById("load").addEventListener("click", function () {

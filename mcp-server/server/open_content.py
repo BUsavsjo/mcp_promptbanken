@@ -29,6 +29,8 @@ logger = logging.getLogger("promptbanken_mcp")
 CONTENT_KINDS = ("all", "news", "article", "guide", "review", "external", "skill")
 DEFAULT_LIMIT = 8
 MAX_LIMIT = 20
+# En sökning är några allmänna ord. Taket stoppar både inklistrad text och dyra frågor.
+MAX_QUERY = 200
 MAX_BYTES = 2_000_000
 
 _NEWS_CATEGORY = "AI-nyheter"
@@ -37,7 +39,7 @@ _TTL_SECONDS = 300
 _RETRY_SECONDS = 60
 # En avpublicerad text får inte leva kvar hur länge som helst när webbplatsen inte svarar.
 _MAX_STALE_SECONDS = 24 * 3600
-_TIMEOUT_SECONDS = 5.0
+_TIMEOUT_SECONDS = 3.0
 # Träffar som bara nuddar frågan (ett vanligt ord långt ner i texten) hjälper ingen.
 _MIN_SHARE_OF_BEST = 0.3
 # Förstärkningsord säger inget om ämnet men är ovanliga nog att annars styra ordningen.

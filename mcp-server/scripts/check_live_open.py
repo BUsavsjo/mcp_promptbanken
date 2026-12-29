@@ -2,6 +2,7 @@
 
     .venv/Scripts/python.exe scripts/check_live_open.py https://mcp-dev.promptbanken.se/mcp
 """
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from server.mcp_server import SERVICE_VERSION  # noqa: E402
+from server.widgets import WIDGETS, widget_uri  # noqa: E402
 
 _HEADERS = {
     "Content-Type": "application/json",
@@ -30,7 +32,59 @@ def _call(client: httpx.Client, url: str, method: str, params: dict | None = Non
     return json.loads(body)
 
 
+def check_content(client: httpx.Client, check, safe, tool, site: str) -> None:
+    """Artiklar och skills ska stämma med det webbplatsen publicerar just nu."""
+    published = safe("webbplatsens index svarar", lambda: client.get(f"{site}/open-content.json").raise_for_status().json())
+    if published is None:
+        return
+    for query, kind, expected in (
+        ("vad är en skill", "all", "vad-ar-en-skill"),
+        ("transkribera möte i copilot", "all", "transkribera-fysiska-moten-i-copilot"),
+        ("utredning inför beslut", "skill", "utredaren"),
+    ):
+        label = f"search_content({query!r}, {kind}) hittar {expected}"
+        found = safe(label, lambda query=query, kind=kind: tool("search_content", {"query": query, "kind": kind, "limit": 5}))
+        if found is not None:
+            check(label, expected in [r["id"] for r in found["results"]])
+            check(f"{query!r} länkar till {site}", all(r["url"].startswith(site) for r in found["results"] if r["kind"] != "external"))
+    news = safe("search_content(news) svarar", lambda: tool("search_content", {"kind": "news"}))
+    if news is not None:
+        check("nyheter är AI-nyheter", bool(news["results"]) and all(r["category"] == "AI-nyheter" for r in news["results"]))
+    empty = safe("search_content (nonsens) svarar", lambda: tool("search_content", {"query": "zzzz-no-such-content-987654321"}))
+    if empty is not None:
+        check("nonsens ger noll träffar och ledtråd", empty["total_matches"] == 0 and bool(empty["hint"]))
+    for article in published["articles"]:
+        if not article["slug"]:
+            continue
+        answer = safe(f"get_article {article['slug']} svarar", lambda article=article: tool("get_article", {"slug": article["slug"]}))
+        if answer is None:
+            continue
+        shown = answer.get("article", {})
+        check(f"artikel {article['slug']}", shown.get("title") == article["title"] and shown.get("full_text_available") is False and "search_words" not in shown)
+        check(f"artikel {article['slug']} har fungerande länk", client.get(shown["url"]).status_code == 200)
+    # Paketen på sidan är facit: version och checksumma får inte glida isär.
+    for skill in published["skills"]:
+        answer = safe(f"get_agent_skill {skill['slug']} svarar", lambda skill=skill: tool("get_agent_skill", {"slug": skill["slug"]}))
+        if answer is None:
+            continue
+        shown = answer.get("skill", {})
+        package = client.get(shown["download_url"])
+        check(f"skill {skill['slug']} {shown.get('version')} = publicerat paket", package.status_code == 200 and hashlib.sha256(package.content).hexdigest() == shown["sha256"])
+        check(f"skill {skill['slug']} lämnar inte instruktioner oombedd", shown["instructions"] is None)
+        image = client.get(shown["image"])
+        check(f"skill {skill['slug']} har bild", image.status_code == 200 and image.headers["content-type"].startswith("image/"))
+    full = safe("instruktioner på begäran", lambda: tool("get_agent_skill", {"slug": "utredaren", "include_instructions": True}))
+    if full is not None:
+        single = client.get(f"{site}/skills/utredaren/SKILL.md")
+        check("instruktionerna = publicerad SKILL.md", single.status_code == 200 and full["skill"]["instructions"].encode() == single.content)
+    for name, code in (("get_article", "article_not_found"), ("get_agent_skill", "skill_not_found")):
+        missing = safe(f"{name} (okänd) svarar", lambda name=name: tool(name, {"slug": "finns-inte-xyz"}))
+        if missing is not None:
+            check(f"{name} okänd ger {code}", missing.get("code") == code)
+
+
 def main(url: str) -> None:
+    site = "https://dev.promptbanken.se" if "mcp-dev." in url or "127.0.0.1" in url or "localhost" in url else "https://promptbanken.se"
     failures: list[str] = []
 
     def check(label: str, ok: bool) -> None:
@@ -55,6 +109,7 @@ def main(url: str) -> None:
         init = safe("initialize svarar", lambda: _call(client, url, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "check_live_open", "version": "1"}})["result"])
         if init is not None:
             check(f"serverversion {SERVICE_VERSION}", init.get("serverInfo", {}).get("version") == SERVICE_VERSION)
+            check("initialize ger instruktioner", "search_content" in init.get("instructions", ""))
             check("resources annonseras", "resources" in init.get("capabilities", {}))
 
         tools_list = safe("tools/list svarar", lambda: _call(client, url, "tools/list")["result"]["tools"])
@@ -67,7 +122,7 @@ def main(url: str) -> None:
 
         resources = safe("resources/list svarar", lambda: _call(client, url, "resources/list")["result"]["resources"])
         if resources is not None:
-            check("tre widgetresurser", len(resources) == 3)
+            check("alla widgetresurser", {r["uri"] for r in resources} == {widget_uri(name) for name in WIDGETS})
             for resource in resources:
                 content = safe(f"{resource['uri']} läsbar", lambda resource=resource: _call(client, url, "resources/read", {"uri": resource["uri"]})["result"]["contents"][0])
                 if content is not None:
@@ -124,6 +179,8 @@ def main(url: str) -> None:
                     )
             else:
                 check("mejlsökningen ger minst en träff", False)
+
+        check_content(client, check, safe, tool, site)
 
         routing = safe("get_client_routing_instructions svarar", lambda: tool("get_client_routing_instructions", {}))
         if routing is not None:

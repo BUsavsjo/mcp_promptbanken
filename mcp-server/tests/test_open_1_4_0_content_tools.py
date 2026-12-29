@@ -113,6 +113,7 @@ class CallTests(ToolCase):
     def test_invalid_arguments_are_refused(self) -> None:
         for name, arguments in (
             ("search_content", {"query": 1}),
+            ("search_content", {"query": "a" * 201}),
             ("search_content", {"kind": "privat"}),
             ("search_content", {"limit": 0}),
             ("search_content", {"limit": 21}),
@@ -138,6 +139,7 @@ class CallTests(ToolCase):
         self.assertIsNone(inspect("get_agent_skill", {"slug": "utredaren", "include_instructions": True}))
         self.assertIsNotNone(inspect("search_content", {"document": "hemligt"}))
         self.assertIsNotNone(inspect("search_content", {"query": ["x"]}))
+        self.assertIsNotNone(inspect("search_content", {"query": "a" * 201}))
         self.assertIsNotNone(inspect("get_article", {"slug": None}))
         self.assertIsNotNone(inspect("get_agent_skill", {"slug": "x", "include_instructions": 1}))
 

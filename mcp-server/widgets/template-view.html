@@ -6,28 +6,12 @@
 <title>Promptbanken – mall</title>
 <style>
 /*PB_BASE_CSS*/
-#app { display: grid; gap: 4px; justify-items: start; }
-.active-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin: 0; }
-.active-line .check { color: #1f7a3d; }
-:root[data-theme="dark"] .active-line .check { color: #7dd39a; }
-.syfte-line { margin: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-details.more { width: 100%; margin-top: 4px; }
-details.more summary { cursor: pointer; color: var(--pb-muted); }
-details.more .body { display: grid; gap: 12px; justify-items: start; margin-top: 8px; }
-.badges { display: flex; gap: 6px; flex-wrap: wrap; }
-.risk-low { color: #1f7a3d; border-color: #1f7a3d; }
-.risk-medium { color: #9a6200; border-color: #9a6200; }
-.risk-high { color: #b3261e; border-color: #b3261e; }
-:root[data-theme="dark"] .risk-low { color: #7dd39a; border-color: #7dd39a; }
-:root[data-theme="dark"] .risk-medium { color: #f0b85a; border-color: #f0b85a; }
-:root[data-theme="dark"] .risk-high { color: #f28b82; border-color: #f28b82; }
-.safety { width: 100%; padding: 10px 12px; border: 1px solid var(--pb-border); border-left: 4px solid #9a6200; border-radius: var(--pb-radius); background: var(--pb-surface); }
-.safety ul { margin: 6px 0 0; padding-left: 18px; }
-.prompt { width: 100%; white-space: pre-wrap; font: 13px/1.5 var(--pb-font); background: var(--pb-surface); border-radius: var(--pb-radius); padding: 10px; max-height: 320px; overflow: auto; }
+.pb-details ul { padding-left: 20px; }
+.prompt { margin: 0; white-space: pre-wrap; font: 14px/1.5 var(--pb-font); }
 </style>
 </head>
 <body>
-<div id="app" aria-live="polite"><p class="pb-notice">Laddar mallen …</p></div>
+<div id="app"><p class="pb-lead">Laddar mallen …</p></div>
 <script>
 /*PB_BRIDGE_JS*/
 </script>
@@ -35,56 +19,33 @@ details.more .body { display: grid; gap: 12px; justify-items: start; margin-top:
 (function () {
   "use strict";
   var el = PB.el;
-  var app = document.getElementById("app");
-  var RISK = { low: ["Låg risk", "risk-low"], medium: ["Medelrisk", "risk-medium"], high: ["Hög risk", "risk-high"] };
+  var RISK = { low: ["Låg risk", ""], medium: ["Medelrisk", " pb-warn"], high: ["Hög risk", " pb-warn"] };
 
   PB.onData(function (data) {
     var template = data && data.template;
     if (!template || data.status === "error") {
-      PB.notice(app, data && data.status === "error" ? "Mallen hittades inte." : "Kunde inte visa innehållet. Svaret finns i chatten.");
+      PB.notice(data && data.status === "error" ? "Mallen hittades inte." : "Kunde inte visa mallen. Svaret finns i chatten.", "Mall");
       return;
     }
-    var nodes = [];
-    var line = el("p", "active-line");
-    line.setAttribute("role", "status");
-    line.append(el("span", "check", "✓"));
-    line.firstChild.setAttribute("aria-hidden", "true");
-    line.append(el("strong", null, template.title || "Mall"));
-    line.append(el("span", "pb-muted", " · används nu"));
-    nodes.push(line);
-    if (template.syfte) nodes.push(el("p", "syfte-line pb-muted", template.syfte));
+    var card = PB.card("Mall hämtad", template.title || "Mall", template.syfte);
+    var risk = Object.prototype.hasOwnProperty.call(RISK, template.risk_level) ? RISK[template.risk_level] : null;
+    if (risk) card.append(el("span", "pb-flag" + risk[1], risk[0]));
+    card.append(el("p", "pb-small", "Anonymisera uppgifter och granska svaret innan du använder det."));
 
-    var details = el("details", "more");
-    var summary = el("summary", null, "Visa mallen");
-    details.append(summary);
-    var body = el("div", "body");
-    var risk = RISK[template.risk_level];
-    if (risk) {
-      var badges = el("div", "badges");
-      badges.append(el("span", "pb-badge " + risk[1], risk[0]));
-      body.append(badges);
-    }
+    var details = el("div", "pb-details");
     var examples = Array.isArray(template.security_examples) ? template.security_examples.filter(Boolean) : [];
     if (examples.length) {
-      var box = el("section", "safety");
-      box.setAttribute("aria-label", "Säkerhetsråd");
-      box.append(el("strong", null, "Tänk på"));
       var list = el("ul");
       examples.forEach(function (text) { list.append(el("li", null, text)); });
-      box.append(list);
-      body.append(box);
+      details.append(el("strong", null, "Tänk på"), list);
     }
-    if (template.prompt_text) {
-      var pre = el("pre", "prompt", template.prompt_text);
-      pre.setAttribute("aria-label", "Prompttext");
-      pre.tabIndex = 0;
-      body.append(pre);
+    if (template.prompt_text) details.append(el("strong", null, "Prompttext"), el("pre", "prompt", template.prompt_text));
+    if (details.childNodes.length) {
+      card.append(PB.actions(PB.toggle(PB.ui("template:" + (template.id || template.slug)), "Visa mall", "Dölj mall", details)), details);
     }
-    details.append(body);
-    nodes.push(details);
-    app.replaceChildren.apply(app, nodes);
+    PB.show(card);
   });
-  PB.start(function () { PB.notice(app, "Innehållet visas i chatten."); });
+  PB.start(function () { PB.notice("Innehållet visas i chatten.", "Mall"); });
 })();
 </script>
 </body>

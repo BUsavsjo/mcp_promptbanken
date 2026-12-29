@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "content_version": "06ccd4f60311",
+  "total_matches": 7,
+  "returned": 2,
+  "results": [
+    {
+      "id": null,
+      "kind": "external",
+      "title": "<img src=x onerror=alert(1)>",
+      "summary": "Skills är mappar med instruktioner som AI-verktyget plockar fram när en kort beskrivning matchar uppgiften. Artikeln skiljer en skill, som är ett arbetssätt, från en prompt, som är en beställning. Det gör AI mer förutsägbar snarare än smartare, och ett dåligt arbetssätt blir bara snabbare om det automatiseras.",
+      "category": "Skills och arbetssätt",
+      "date": "2026-11-03",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "javascript:alert(1)",
+      "image": "javascript:alert(1)"
+    },
+    {
+      "id": "skapa-skill-i-chatgpt",
+      "kind": "guide",
+      "title": "Skapa och använd din första skill i ChatGPT",
+      "summary": "Skapa och testa ett återanvändbart arbetssätt i ChatGPT med ett enkelt exempel på mötesuppföljning.",
+      "category": "AI-arbetssätt",
+      "date": "2026-12-08",
+      "reading_minutes": 2,
+      "version": null,
+      "status": null,
+      "url": "https://dev.promptbanken.se/artiklar/skapa-skill-i-chatgpt/",
+      "image": "https://dev.promptbanken.se/artiklar/skapa-skill-i-chatgpt/thumb.webp"
+    }
+  ],
+  "hint": null
+}

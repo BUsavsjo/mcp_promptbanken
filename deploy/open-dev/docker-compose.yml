@@ -19,6 +19,8 @@ services:
       MCP_LOG_LEVEL: INFO
       PROMPTBANKEN_MCP_MODE: hosted
       PROMPTBANKEN_WIDGET_DOMAIN: https://mcp-dev.promptbanken.se
+      # Artiklar och skills. Länkar och bilder får samma värd, så dev länkar aldrig till prod.
+      PROMPTBANKEN_CONTENT_URL: https://dev.promptbanken.se/open-content.json
       SUPABASE_URL: ${SUPABASE_URL:?SUPABASE_URL saknas i deploy/open-dev/.env}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY saknas i deploy/open-dev/.env}
       SUPABASE_MCP_ROLE_JWT: ${SUPABASE_MCP_ROLE_JWT:-}

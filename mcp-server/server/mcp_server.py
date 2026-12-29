@@ -3320,7 +3320,7 @@ def _tool_definitions(mcp_key: str = "") -> list[dict[str, Any]]:
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string", "description": "A few general, anonymised words about the topic. Empty lists the latest."},
+                    "query": {"type": "string", "maxLength": _open_content.MAX_QUERY, "description": "A few general, anonymised words about the topic. Empty lists the latest."},
                     "kind": {
                         "type": "string",
                         "enum": list(_open_content.CONTENT_KINDS),
@@ -3816,6 +3816,7 @@ def _handle_mcp_message(
             limit = arguments.get("limit", _open_content.DEFAULT_LIMIT)
             if (
                 not isinstance(query, str)
+                or len(query) > _open_content.MAX_QUERY
                 or kind not in _open_content.CONTENT_KINDS
                 or type(limit) is not int
                 or not 1 <= limit <= _open_content.MAX_LIMIT
@@ -4834,7 +4835,7 @@ def search_content(query: str = "", kind: str = "all", limit: int = _open_conten
     agent skills. Returns short summaries with links. Send only general,
     anonymised words about the topic, never the user's own text."""
     logger.info("tool_call name=search_content")
-    if kind not in _open_content.CONTENT_KINDS or not 1 <= limit <= _open_content.MAX_LIMIT:
+    if len(query) > _open_content.MAX_QUERY or kind not in _open_content.CONTENT_KINDS or not 1 <= limit <= _open_content.MAX_LIMIT:
         raise ValueError("Invalid search_content arguments")
     return _with_content_usage("search_content", _open_content.search_content(query, kind, limit))
 

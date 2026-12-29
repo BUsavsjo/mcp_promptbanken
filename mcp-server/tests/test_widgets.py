@@ -40,6 +40,25 @@ class WidgetResourceTests(unittest.TestCase):
                 self.assertEqual(ui["domain"], "https://mcp.promptbanken.se")
                 self.assertEqual(ui["csp"], {"connectDomains": [], "resourceDomains": [], "frameDomains": []})
 
+    def test_only_content_widgets_may_load_images_and_only_from_the_configured_site(self) -> None:
+        site = "https://dev.promptbanken.se"
+        with patch.dict(os.environ, {"PROMPTBANKEN_CONTENT_URL": f"{site}/open-content.json"}):
+            metas = {r["uri"]: r["_meta"] for r in widgets.list_widget_resources()}
+        for name in widgets.WIDGETS:
+            with self.subTest(widget=name):
+                meta = metas[widgets.widget_uri(name)]
+                allowed = [site] if name in ("content-list", "content-detail") else []
+                self.assertEqual(meta["ui"]["csp"], {"connectDomains": [], "resourceDomains": allowed, "frameDomains": []})
+                if allowed:
+                    self.assertEqual(
+                        meta["openai/widgetCSP"],
+                        {"connect_domains": [], "resource_domains": allowed, "redirect_domains": allowed},
+                    )
+
+    def test_widget_addresses_are_new_so_clients_do_not_show_a_cached_1_3_0_widget(self) -> None:
+        for name in widgets.WIDGETS:
+            self.assertEqual(widgets.widget_uri(name), f"ui://promptbanken/{name}-v2.html")
+
     def test_resources_read_returns_rendered_html(self) -> None:
         for name in widgets.WIDGETS:
             with self.subTest(widget=name):
@@ -66,32 +85,52 @@ class WidgetResourceTests(unittest.TestCase):
         self.assertEqual(widgets.TOOL_WIDGETS["list_package_prompts"], "workflow-stepper")
         self.assertIn("workflow-stepper", widgets.WIDGETS)
 
-    def test_template_view_is_linked_to_get_template(self) -> None:
+    def test_every_widget_belongs_to_a_tool(self) -> None:
         self.assertEqual(widgets.TOOL_WIDGETS["get_template"], "template-view")
-        self.assertEqual(len(widgets.WIDGETS), 3)
+        self.assertEqual(widgets.TOOL_WIDGETS["search_content"], "content-list")
+        self.assertEqual(widgets.TOOL_WIDGETS["get_article"], "content-detail")
+        self.assertEqual(widgets.TOOL_WIDGETS["get_agent_skill"], "content-detail")
+        self.assertEqual(set(widgets.TOOL_WIDGETS.values()), set(widgets.WIDGETS))
 
-    def test_template_view_is_a_compact_in_use_line(self) -> None:
+    def test_template_view_hides_the_prompt_behind_a_button(self) -> None:
         html = widgets.render_widget("template-view")
-        self.assertIn("används nu", html)
-        self.assertIn("Visa mallen", html)
-        self.assertNotIn("Använd mallen", html)
-        self.assertNotIn("area_label", html)
-
-    def test_stepper_has_the_three_modes_and_no_step_title_hiding(self) -> None:
-        html = widgets.render_widget("workflow-stepper")
-        for text in ("Steg ", " av ", "Nästa: ", "Visa alla steg", "prompt_text", "Gå till", "Visa alla paket"):
+        for text in ("Visa mall", "Dölj mall", "Anonymisera"):
             self.assertIn(text, html)
-        self.assertNotIn("hasStepTitles", html)
+        self.assertNotIn("Använd mallen", html)
 
-    def test_package_cards_limit_and_mobile_rows(self) -> None:
-        html = widgets.render_widget("package-cards")
-        self.assertIn("Visa fler", html)
-        self.assertIn("max-width: 479px", html)
+    def test_stepper_shows_the_chosen_step_and_never_claims_completion(self) -> None:
+        html = widgets.render_widget("workflow-stepper")
+        for text in ("Nästa: ", "Visa alla steg", "Fortsätt till steg ", "Avsluta arbetsflödet", "Börja med steg 1",
+                     "Visar valt steg, inte vilka steg som faktiskt är slutförda.", "prompt_text"):
+            self.assertIn(text, html)
+        for text in ("✓", '"done"', "Klart", "pågår"):
+            self.assertNotIn(text, html)
 
-    def test_bridge_maps_named_colours_and_icons(self) -> None:
+    def test_lists_start_with_three_rows(self) -> None:
         bridge = (_WIDGET_DIR / "bridge.js").read_text(encoding="utf-8")
-        for token in ("amber", "#d97706", "sparkles", "library"):
-            self.assertIn(token, bridge)
+        self.assertIn("FIRST_ROWS = 3", bridge)
+        self.assertIn("MORE_ROWS = 5", bridge)
+
+    def test_no_role_is_hard_coded(self) -> None:
+        for name in widgets.WIDGETS:
+            self.assertNotRegex(widgets.render_widget(name).lower(), r"\bchef")
+
+    def test_content_detail_leads_to_the_source_and_installs_nothing(self) -> None:
+        html = widgets.render_widget("content-detail")
+        for text in ("Läs originalet ↗", "Hitta relaterad skill", "Öppna skillens sida ↗", "Visa arbetssätt", "Inget installeras"):
+            self.assertIn(text, html)
+
+    def test_no_fullscreen_nested_scroll_or_browser_storage(self) -> None:
+        for name in widgets.WIDGETS:
+            html = widgets.render_widget(name)
+            for token in ("fullscreen", "overflow: auto", "overflow-x: auto", "overflow-y", "max-height", "localStorage", "sessionStorage"):
+                with self.subTest(widget=name, token=token):
+                    self.assertNotIn(token, html)
+
+    def test_only_the_status_line_is_announced(self) -> None:
+        for name in widgets.WIDGETS:
+            self.assertNotIn('id="app" aria-live', widgets.render_widget(name))
+        self.assertIn('"role", "status"', (_WIDGET_DIR / "bridge.js").read_text(encoding="utf-8"))
 
     def test_tools_point_to_their_widget_and_keep_status_texts(self) -> None:
         tools = {t["name"]: t for t in _tool_definitions_for_profile("public")}

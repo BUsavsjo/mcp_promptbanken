@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .open_content import MAX_QUERY
 from .skill_repository import SkillRepository
 
 
@@ -235,7 +236,7 @@ class HostedMetadataGuard:
         elif tool_name == "search_content":
             if not all(isinstance(arguments.get(key, ""), str) for key in ("query", "kind")) or not isinstance(
                 arguments.get("limit", 1), int
-            ):
+            ) or len(arguments.get("query", "")) > MAX_QUERY:
                 return {"reason": "invalid_search_content_arguments", "method": method, "tool": tool_name, "id": request_id}
         elif tool_name in ("get_article", "get_agent_skill"):
             slug = arguments.get("slug")

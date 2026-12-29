@@ -561,7 +561,7 @@
         "openai/toolInvocation/invoking": "Hämtar promptmallen",
         "openai/toolInvocation/invoked": "Promptmallen hämtad",
         "ui": {
-          "resourceUri": "ui://promptbanken/template-view.html"
+          "resourceUri": "ui://promptbanken/template-view-v2.html"
         }
       },
       "outputSchema": {
@@ -799,7 +799,7 @@
         "openai/toolInvocation/invoking": "Hämtar promptpaket",
         "openai/toolInvocation/invoked": "Promptpaketen hämtade",
         "ui": {
-          "resourceUri": "ui://promptbanken/package-cards.html"
+          "resourceUri": "ui://promptbanken/package-cards-v2.html"
         }
       },
       "outputSchema": {
@@ -1122,7 +1122,7 @@
         "openai/toolInvocation/invoking": "Hämtar paketets promptmallar",
         "openai/toolInvocation/invoked": "Paketets promptmallar hämtade",
         "ui": {
-          "resourceUri": "ui://promptbanken/workflow-stepper.html"
+          "resourceUri": "ui://promptbanken/workflow-stepper-v2.html"
         }
       },
       "outputSchema": {
@@ -1438,7 +1438,7 @@
         "openai/toolInvocation/invoking": "Söker promptpaket för rollen",
         "openai/toolInvocation/invoked": "Rekommendationerna klara",
         "ui": {
-          "resourceUri": "ui://promptbanken/package-cards.html"
+          "resourceUri": "ui://promptbanken/package-cards-v2.html"
         }
       },
       "outputSchema": {
@@ -1562,7 +1562,10 @@
       },
       "_meta": {
         "openai/toolInvocation/invoking": "Söker i artiklar och skills",
-        "openai/toolInvocation/invoked": "Sökningen klar"
+        "openai/toolInvocation/invoked": "Sökningen klar",
+        "ui": {
+          "resourceUri": "ui://promptbanken/content-list-v2.html"
+        }
       },
       "outputSchema": {
         "type": "object",
@@ -1673,6 +1676,7 @@
         "properties": {
           "query": {
             "type": "string",
+            "maxLength": 200,
             "description": "A few general, anonymised words about the topic. Empty lists the latest."
           },
           "kind": {
@@ -1710,7 +1714,10 @@
       },
       "_meta": {
         "openai/toolInvocation/invoking": "Hämtar artikeln",
-        "openai/toolInvocation/invoked": "Artikeln hämtad"
+        "openai/toolInvocation/invoked": "Artikeln hämtad",
+        "ui": {
+          "resourceUri": "ui://promptbanken/content-detail-v2.html"
+        }
       },
       "outputSchema": {
         "type": "object",
@@ -1818,7 +1825,10 @@
       },
       "_meta": {
         "openai/toolInvocation/invoking": "Hämtar skillen",
-        "openai/toolInvocation/invoked": "Skillen hämtad"
+        "openai/toolInvocation/invoked": "Skillen hämtad",
+        "ui": {
+          "resourceUri": "ui://promptbanken/content-detail-v2.html"
+        }
       },
       "outputSchema": {
         "type": "object",

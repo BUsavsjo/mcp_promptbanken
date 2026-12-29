@@ -1,0 +1,87 @@
+{
+  "status": "ok",
+  "content_version": "06ccd4f60311",
+  "total_matches": 6,
+  "returned": 6,
+  "results": [
+    {
+      "id": null,
+      "kind": "external",
+      "title": "Varför börjar vi om i varje chatt?",
+      "summary": "PARA-metoden, utvecklad av Tiago Forte, sorterar material efter hur det används: projekt, ansvarsområden, resurser och arkiv. Artikeln prövar metoden på AI-arbetet i ChatGPT, Claude och Copilot, och lyfter fram skills som en egen sorts resurs. Det enklaste första steget är att samla chattar, filer och kontext i projekt i stället för att börja om i nya chattar.",
+      "category": "AI-arbetssätt",
+      "date": "2026-11-25",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://www.linkedin.com/pulse/varf%C3%B6r-b%C3%B6rjar-vi-om-i-varje-chatt-peter-wenstr%C3%B6m-tn8de/",
+      "image": null
+    },
+    {
+      "id": null,
+      "kind": "external",
+      "title": "Formelle Peter, Mötes-Maja eller Kritiska Karin – vilken AI-kollega behöver du?",
+      "summary": "Hur du utgår från en färdig prompt i Promptbanken och skapar en egen AI-kollega, med Formelle Peter som exempel. En AI kan ha olika tonlägen för olika uppgifter, men får aldrig hitta på beslut, ansvariga eller fakta. Du behöver ingen teknisk kunskap, bara svara på några frågor.",
+      "category": "AI-assistenter",
+      "date": "2026-11-09",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://se.linkedin.com/pulse/formelle-peter-m%C3%B6tes-maja-eller-kritiska-karin-vilken-peter-wenstr%C3%B6m-l7r4e",
+      "image": "https://dev.promptbanken.se/artiklar/formelle-peter.jpg"
+    },
+    {
+      "id": null,
+      "kind": "external",
+      "title": "Skills, färdigheter eller styrda arbetssätt?",
+      "summary": "Skills är mappar med instruktioner som AI-verktyget plockar fram när en kort beskrivning matchar uppgiften. Artikeln skiljer en skill, som är ett arbetssätt, från en prompt, som är en beställning. Det gör AI mer förutsägbar snarare än smartare, och ett dåligt arbetssätt blir bara snabbare om det automatiseras.",
+      "category": "Skills och arbetssätt",
+      "date": "2026-11-03",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://se.linkedin.com/pulse/skills-f%C3%A4rdigheter-eller-styrda-arbetss%C3%A4tt-peter-wenstr%C3%B6m-oo4pe",
+      "image": null
+    },
+    {
+      "id": null,
+      "kind": "external",
+      "title": "5 arbetssätt att prova",
+      "summary": "En trappa i fem steg för AI-användning, från att låta AI planera före utförande till att använda skills. Varje steg kopplas till konkreta funktioner i ChatGPT, Claude och Copilot. Återanvändbara lösningar är lätta att bygga men svårare att underhålla.",
+      "category": "AI-arbetssätt",
+      "date": "2026-10-23",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://se.linkedin.com/pulse/5-arbetss%C3%A4tt-att-prova-peter-wenstr%C3%B6m-e9trf",
+      "image": null
+    },
+    {
+      "id": null,
+      "kind": "external",
+      "title": "Räcker kapaciteten?",
+      "summary": "Verktyget Kapacitetslabbet räknar på gapet mellan arbetsbehov och tillgänglig kapacitet i offentlig verksamhet. AI räcker bara delvis, och den största effekten kommer av att ta bort och förenkla arbetsmoment innan AI används. Tid som frigörs behöver också ett tydligt beslut om vad den ska användas till.",
+      "category": "Offentlig verksamhet",
+      "date": "2026-10-16",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://se.linkedin.com/pulse/r%C3%A4cker-kapaciteten-peter-wenstr%C3%B6m-dytxe",
+      "image": null
+    },
+    {
+      "id": null,
+      "kind": "external",
+      "title": "AI, Parkinsons lag och sidospårstid",
+      "summary": "Parkinsons lag säger att arbete fyller den tid som finns, och AI gör det lätt att fortsätta förbättra och sidospåra. Artikeln föreslår en formel för faktisk tidsvinst som räknar in sidospårstiden. Sidospår kan ibland ge verkligt värde, men förmågan att avsluta arbetet blir allt viktigare.",
+      "category": "Tidsbesparing",
+      "date": "2026-10-08",
+      "reading_minutes": null,
+      "version": null,
+      "status": null,
+      "url": "https://se.linkedin.com/pulse/ai-parkinsons-lag-och-sidosp%C3%A5rstid-peter-wenstr%C3%B6m-ngyge",
+      "image": null
+    }
+  ],
+  "hint": null
+}

@@ -1,0 +1,8 @@
+{
+  "status": "error",
+  "code": "content_unavailable",
+  "message": "Artiklar och skills går inte att hämta just nu. Prompter, paket och arbetsflöden fungerar som vanligt.",
+  "total_matches": 0,
+  "returned": 0,
+  "results": []
+}

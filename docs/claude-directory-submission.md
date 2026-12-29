@@ -49,7 +49,7 @@ Verifierat mot live-servern 2026-08-25 (`tools/list` på
 | Transport | Streamable HTTP |
 | Samma URL för alla användare? | Ja |
 
-`/sse` finns kvar som bakåtkompatibel yta med exakt samma nio verktyg, men
+`/sse` finns kvar som bakåtkompatibel yta med exakt samma verktyg (nio i den granskade versionen, tolv från 1.4.0), men
 ange `/mcp` i portalen.
 
 ## Steg 3 — Tools
