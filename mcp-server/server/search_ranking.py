@@ -85,7 +85,11 @@ def _fold(value: Any) -> str:
 
 def query_terms(query: str) -> tuple[bool, list[str]]:
     """-> (frågan innehöll ord, de ord som bär betydelse)."""
-    raw = re.findall(r"\w+", query.lower(), flags=re.UNICODE)
+    # Vik inte ihop svår med svar: en vanlig fras för klarspråk.
+    phrased = re.sub(
+        r"\b(?:svår(?:läst)?|krånglig|komplicerad)\s+text\b", "klarspråk", query.lower()
+    )
+    raw = re.findall(r"\w+", phrased, flags=re.UNICODE)
     terms: list[str] = []
     for word in raw:
         folded = SkillRouter._normalize(word)
@@ -136,6 +140,47 @@ def _level(term: str, fields: tuple[str, str, str]) -> float:
         elif any(synonym(text) for synonym in synonyms):
             best = max(best, weight * _SYNONYM_FACTOR)
     return best
+
+
+def _expand_compound_terms(terms: list[str], fields: dict[int, tuple[str, str, str]]) -> list[str]:
+    """Dela endast okända sammansättningar vid två faktiska starka katalogord."""
+    vocabulary = {word for row in fields.values() for word in re.findall(r"\w+", row[0])}
+    expanded: list[str] = []
+    for term in terms:
+        parts: tuple[str, str] | None = None
+        if 8 <= len(term) <= 40 and not any(
+            _level(term, row) > 0 for row in fields.values()
+        ):
+            for split in range(4, len(term) - 3):
+                left = term[:split]
+                for right in (term[split:], term[split + 1:] if term[split] == "s" else ""):
+                    if (
+                        len(right) >= 4
+                        and left in vocabulary
+                        and right in vocabulary
+                        and left not in _SEARCH_STOPWORDS
+                        and right not in _SEARCH_STOPWORDS
+                        and (parts is None or min(len(left), len(right)) > min(map(len, parts)))
+                    ):
+                        parts = (left, right)
+        for part in parts or (term,):
+            if part not in expanded:
+                expanded.append(part)
+    return expanded
+
+
+def _title_priority(
+    template: dict[str, Any], query: str, terms: list[str], compound_head: str = ""
+) -> int:
+    title = _fold(template.get("title"))
+    words = " ".join(re.findall(r"\w+", title))
+    query_words = " ".join(re.findall(r"\w+", _fold(query)))
+    if query_words and words == query_words:
+        return 2
+    title_term = compound_head or (terms[0] if len(terms) == 1 else "")
+    if title_term and _matcher(title_term)(title):
+        return 1
+    return 0
 
 
 def _workflows(packages: list[dict[str, Any]]) -> set[str]:
@@ -199,6 +244,9 @@ def rank(
         id(t): _fields(t, template_packages.get(str(t.get("id")), [])) for t in templates
     }
 
+    original_term_count = len(terms)
+    terms = _expand_compound_terms(terms, fields)
+    compound_head = terms[1] if original_term_count == 1 and len(terms) == 2 else ""
     weights: dict[str, float] = {}
     known = 0
     if terms:
@@ -244,4 +292,11 @@ def rank(
     def _specificity(row: list[Any]) -> int:
         return len(fields[id(row[1])][0].split())
 
-    return [template for _score, template in sorted(scored, key=lambda row: (-row[0], _specificity(row)))]
+    return [
+        template for _score, template in sorted(
+            scored,
+            key=lambda row: (
+                -_title_priority(row[1], query, terms, compound_head), -row[0], _specificity(row)
+            ),
+        )
+    ]
