@@ -205,12 +205,14 @@ def submission_status_label(row: Mapping[str, object]) -> str:
     return _STATE_LABELS.get(state, state)
 
 
-def confirm_text_submit(name: object, version: int | None, distribution: bool, kind: str = "skill") -> str:
+def confirm_text_submit(name: object, version: int | None, distribution: bool, kind: str = "skill", rights: bool = False) -> str:
     spread = (
         "Den får spridas via Promptbanken till AI-tjänster som ChatGPT när den publiceras."
         if distribution
         else "Den publiceras bara på promptbanken.se, inte till andra AI-tjänster."
     )
+    if rights:
+        spread += " Du intygar att innehållet är ditt eget."
     what = f"din {KIND_LABELS.get(kind, kind)}"
     version_text = f", version {version}," if version else ""
     return (

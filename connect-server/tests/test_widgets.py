@@ -9,7 +9,8 @@ from connect_service import widgets
 from connect_service import work_layer as wl
 from connect_service.app import create_app
 from connect_service.supports import SupportCatalog
-from tests.fakes import TOKEN, MemoryLibrary
+from tests.fakes import TOKEN
+from tests.test_bundles import PROMPT_ID, BundleLibrary
 
 RESOURCE = "https://connect-dev.promptbanken.se/mcp"
 
@@ -22,8 +23,12 @@ class Verifier:
 
 
 @pytest.fixture()
-def client():
-    library = MemoryLibrary()
+def library():
+    return BundleLibrary()
+
+
+@pytest.fixture()
+def client(library):
     return TestClient(
         create_app(
             resource_url=RESOURCE,
@@ -120,8 +125,8 @@ def test_a_preview_carries_the_exact_save_call_for_the_card_only(client):
     assert saved["structuredContent"]["status"] == "saved" and saved["structuredContent"]["verified"] is True
     assert "_meta" not in saved
     # Samma knapp en gång till, till exempel efter omladdning, sparar inte igen.
-    again = call(client, confirm["name"], confirm["arguments"])
-    assert again["structuredContent"]["id"] == saved["structuredContent"]["id"]
+    again = rpc(client, "tools/call", {"name": confirm["name"], "arguments": confirm["arguments"]}).json()
+    assert "Inget nytt sparades" in again["error"]["message"]
     assert len(call(client, "list_my_skills", {})["structuredContent"]["items"]) == 1
 
 
@@ -130,10 +135,83 @@ def test_an_old_profile_card_cannot_overwrite_a_newer_change(client):
         return call(client, "save_my_profile", {"rules": {"add": [{"text": text, "applies_to": ["all"]}]}})["_meta"]["promptbanken/confirm"]
 
     first, second = preview("Kortare svar"), preview("Fler exempel")
-    assert first["arguments"]["expected_version"] == 0
     assert call(client, second["name"], second["arguments"])["structuredContent"]["status"] == "saved"
-    late = rpc(client, "tools/call", first).json()
-    assert "Inget sparades" in late["error"]["message"]
+    assert_stale(client, first)
+
+
+def assert_stale(client, confirm):
+    late = rpc(client, "tools/call", {"name": confirm["name"], "arguments": confirm["arguments"]}).json()
+    assert "Inget nytt sparades" in late["error"]["message"]
+
+
+def prepared(client, name, arguments):
+    return call(client, name, arguments)["_meta"]["promptbanken/confirm"]
+
+
+def save(client, name, arguments):
+    confirm = prepared(client, name, arguments)
+    result = call(client, name, confirm["arguments"])["structuredContent"]
+    assert result["verified"] is True
+    return result
+
+
+def test_an_old_submission_card_cannot_send_a_later_version(client):
+    sid = save(client, "create_my_skill", {"skill": SKILL})["id"]
+    old = prepared(client, "submit_to_promptbanken", {"kind": "skill", "id": sid})
+    save(client, "update_my_skill", {"id": sid, "changes": {"instructions": "Helt annan metod."}, "expected_version": 1})
+    assert_stale(client, old)
+    assert call(client, "get_submission_status", {})["structuredContent"]["items"] == []
+
+
+def test_an_old_submission_card_cannot_send_a_changed_prompt_or_bundle(client, library, monkeypatch):
+    prompt = {"id": PROMPT_ID, "title": "Kallelse", "content": "Skriv en kallelse.", "is_library_reference": False}
+    monkeypatch.setattr(library, "get_library_prompt", lambda *, access_token, prompt_id: dict(prompt), raising=False)
+    old = prepared(client, "submit_to_promptbanken", {"kind": "prompt", "id": PROMPT_ID})
+    prompt["content"] = "Något annat."
+    assert_stale(client, old)
+
+    bundle = {"title": "Möten", "summary": "Före och efter.", "items": [{"kind": "prompt", "id": PROMPT_ID}]}
+    bundle_id = save(client, "save_my_bundle", bundle)["id"]
+    old = prepared(client, "submit_to_promptbanken", {"kind": "bundle", "id": bundle_id})
+    save(client, "save_my_bundle", {"id": bundle_id, "summary": "Ny beskrivning."})
+    assert_stale(client, old)
+
+
+def test_old_restore_and_bundle_cards_cannot_undo_newer_changes(client):
+    sid = save(client, "create_my_skill", {"skill": SKILL})["id"]
+    save(client, "update_my_skill", {"id": sid, "changes": {"instructions": "Andra."}, "expected_version": 1})
+    old = prepared(client, "restore_my_version", {"target": sid, "version": 1})
+    save(client, "update_my_skill", {"id": sid, "changes": {"instructions": "Tredje."}, "expected_version": 2})
+    assert_stale(client, old)
+
+    bundle_id = save(client, "save_my_bundle", {"title": "Möten", "items": [{"kind": "prompt", "id": PROMPT_ID}]})["id"]
+    old = prepared(client, "save_my_bundle", {"id": bundle_id, "items": []})
+    save(client, "save_my_bundle", {"id": bundle_id, "summary": "Ändrad under tiden."})
+    assert_stale(client, old)
+
+
+def test_the_card_gets_every_field_that_will_be_saved(client):
+    skill = {**SKILL, "steps": ["Läs", "Jämför"], "files": [{"path": "references/krav.md", "content": "Hemlig bilaga"}]}
+    shown = str(prepared(client, "create_my_skill", {"skill": skill})["details"])
+    for text in (*SKILL.values(), "Jämför", "references/krav.md", "Hemlig bilaga"):
+        assert text in shown
+
+    sid = save(client, "create_my_skill", {"skill": SKILL})["id"]
+    long = "Lång text. " * 80 + "SLUTET"
+    changed = prepared(client, "update_my_skill", {"id": sid, "changes": {"instructions": long}, "expected_version": 1, "note": "Min anteckning"})
+    assert "SLUTET" in str(changed["details"]) and "Min anteckning" in str(changed["details"])
+
+
+def test_the_question_names_the_rights_statement_and_bundle_changes(client):
+    sid = save(client, "create_my_skill", {"skill": SKILL})["id"]
+    text = call(client, "submit_to_promptbanken", {"kind": "skill", "id": sid, "consent_distribution": True, "rights_attested": True})
+    assert "Du intygar att innehållet är ditt eget." in text["structuredContent"]["confirm_text"]
+    plain = call(client, "submit_to_promptbanken", {"kind": "skill", "id": sid})["structuredContent"]["confirm_text"]
+    assert "intygar" not in plain
+
+    bundle_id = save(client, "save_my_bundle", {"title": "Möten", "summary": "Före möten.", "items": []})["id"]
+    renamed = call(client, "save_my_bundle", {"id": bundle_id, "title": "Alla möten", "summary": "Även efter."})["structuredContent"]["confirm_text"]
+    assert "”Möten”" in renamed and "”Alla möten”" in renamed and "Även efter." in renamed
 
 
 def test_stopped_previews_carry_no_save_call(client):
@@ -155,4 +233,4 @@ def test_only_the_confirm_card_calls_tools_and_saved_needs_verification():
 
 
 def test_changed_cards_get_a_new_address():
-    assert widgets.widget_uri("my-confirm") == "ui://promptbanken-connect/my-confirm-v2.html"
+    assert widgets.widget_uri("my-confirm") == "ui://promptbanken-connect/my-confirm-v3.html"

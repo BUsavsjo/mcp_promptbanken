@@ -15,10 +15,13 @@ from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
 
+from connect_service import personal
+from connect_service import skills as sk
+
 MIME_TYPE = "text/html;profile=mcp-app"
 _DIR = Path(__file__).resolve().parent / "widgets"
 # Höj när widgetarna ändras: klienterna cachar en widget på dess adress.
-_URI_VERSION = "v2"
+_URI_VERSION = "v3"
 
 WIDGETS: dict[str, tuple[str, str]] = {
     "my-list": ("Promptbanken – mitt", "Egna skills, bibliotek, bundles, inskick eller träffar i katalogen att välja bland."),
@@ -90,17 +93,44 @@ def with_widget(tool: dict[str, object]) -> dict[str, object]:
     return {**tool, "_meta": meta}
 
 
-def confirm_meta(name: str, arguments: Mapping[str, object], payload: Mapping[str, object]) -> dict[str, object] | None:
+def _text(value: object) -> str:
+    if value is None:
+        return "Tomt"
+    if isinstance(value, bool):
+        return "Ja" if value else "Nej"
+    if isinstance(value, Mapping):
+        if "path" in value and "content" in value:
+            return f"{value['path']}\n{value['content']}"
+        return "\n".join(f"{key}: {_text(item)}" for key, item in value.items())
+    if isinstance(value, (list, tuple)):
+        return "\n".join(_text(item) for item in value) or "Tomt"
+    return str(value)
+
+
+def _details(name: str, arguments: Mapping[str, object], payload: Mapping[str, object]) -> list[dict[str, str]]:
+    """Allt som sparas, oavkortat, så att användaren kan läsa det innan Ja."""
+    source = arguments.get("skill") or arguments.get("changes")
+    fields = source if isinstance(source, Mapping) else {}
+    if name == "save_my_way_of_working":
+        fields = {key: arguments[key] for key in personal.WAY_FIELDS if key in arguments}
+    labels = {**personal.WAY_FIELDS, **{key: label.capitalize() for key, label in sk.FIELD_LABELS.items()}}
+    details = [{"label": labels.get(key, key), "text": _text(value)} for key, value in fields.items()]
+    if name == "restore_my_version":
+        for change in payload.get("changes") or []:  # type: ignore[union-attr]
+            key = str(change.get("field"))
+            details.append({"label": f"{labels.get(key, key)} blir", "text": _text(change.get("after"))})
+    if payload.get("skill_md") and "instructions" not in fields:
+        details.append({"label": "Hela innehållet", "text": str(payload["skill_md"])})
+    if arguments.get("note"):
+        details.append({"label": "Anteckning", "text": _text(arguments["note"])})
+    return details
+
+
+def confirm_meta(name: str, arguments: Mapping[str, object], payload: Mapping[str, object], state: str) -> dict[str, object]:
     """Anropet som Ja-knappen gör: exakt det som förhandsvisades.
 
-    Ligger i svarets _meta, som är till för kortet och inte för modellen. Ett fast
-    request_id gör att samma kort aldrig sparar två gånger.
+    Ligger i svarets _meta, som är till för kortet och inte för modellen. Med
+    preview_state stoppar servern anropet om underlaget har ändrats sedan dess.
     """
-    if TOOL_WIDGETS.get(name) != "my-confirm" or payload.get("status") != "preview":
-        return None
-    call = {**arguments, "confirmed": True, "request_id": str(uuid4())}
-    version = payload.get("will_become_version")
-    if isinstance(version, int) and (name == "save_my_profile" or (name == "save_my_way_of_working" and "id" in arguments)):
-        # Ett gammalt kort får inte skriva över en nyare ändring.
-        call.setdefault("expected_version", version - 1)
-    return {"promptbanken/confirm": {"name": name, "arguments": call}}
+    call = {**arguments, "confirmed": True, "request_id": str(uuid4()), "preview_state": state}
+    return {"promptbanken/confirm": {"name": name, "arguments": call, "details": _details(name, arguments, payload)}}

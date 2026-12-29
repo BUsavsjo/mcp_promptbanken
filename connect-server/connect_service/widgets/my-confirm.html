@@ -76,7 +76,7 @@
         lock(false);
         var reason = error && error.message;
         if (/^timeout/.test(reason)) PB.status("Fick inget besked. Fråga i chatten om ändringen blev sparad.", true);
-        else PB.status("Kunde inte bekräfta att det blev sparat." + (reason && reason !== "refused" ? " " + reason : ""), true);
+        else PB.status(/^Kortet gäller inte/.test(reason) ? reason : "Kunde inte bekräfta att det blev sparat." + (reason && reason !== "refused" ? " " + reason : ""), true);
       });
     }
     function no() {
@@ -87,10 +87,14 @@
     }
     buttons.push(PB.button("Nej", "pb-secondary", no), PB.button(verb, "pb-primary", yes));
     card.append(PB.actions(buttons[0], buttons[1]));
-    if (data.skill_md) {
+    var details = confirm && Array.isArray(confirm.details) ? confirm.details : data.skill_md ? [{ label: "", text: data.skill_md }] : [];
+    if (details.length) {
       var panel = el("div", "pb-details");
-      panel.append(el("pre", "text", data.skill_md));
-      var toggle = PB.toggle(state, "Visa hela innehållet", "Dölj innehållet", panel);
+      details.forEach(function (part) {
+        if (part.label) panel.append(el("strong", null, part.label));
+        panel.append(el("pre", "text", part.text));
+      });
+      var toggle = PB.toggle(state, "Visa allt som sparas", "Dölj", panel);
       toggle.className = "pb-more";
       card.append(toggle, panel);
     }

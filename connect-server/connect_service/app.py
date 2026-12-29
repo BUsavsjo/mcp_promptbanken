@@ -20,7 +20,7 @@ from connect_service import widgets
 from connect_service import work_layer as wl
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_VERSION = "0.8.1"
+SERVER_VERSION = "0.8.2"
 
 tool_logger = logging.getLogger("connect.tools")
 _SAFE_TARGET = re.compile(r"^(?:skill:|mitt:|katalog:)?[a-z0-9][a-z0-9-]{0,63}$")
@@ -473,13 +473,15 @@ def create_app(
 
         tool_logger.info("tool_call name=%s target=%s", name, _log_target(arguments))
         if name in wl.TOOL_NAMES:
+            if "preview_state" in arguments:
+                arguments = _checked_card_call(layer, name, arguments, token, subject)
             payload = _work_layer_call(layer, name, arguments, token, subject)
             if isinstance(payload, Mapping) and payload.get("version") is not None:
                 tool_logger.info("tool_result name=%s target=%s version=%s status=%s", name, _log_target(arguments), payload.get("version"), payload.get("status", "-"))
             result = _tool_result(payload)
-            confirm = widgets.confirm_meta(name, arguments, payload)
-            if confirm:
-                result["_meta"] = confirm
+            if widgets.TOOL_WIDGETS.get(name) == "my-confirm" and payload.get("status") == "preview":
+                state = layer.preview_state(token, name, arguments, payload)
+                result["_meta"] = widgets.confirm_meta(name, arguments, payload, state)
             return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": result})
 
         if name == "search_open_catalog":
@@ -709,6 +711,27 @@ def _personal_tool_list(layer: wl.WorkLayer, token: str, tools: list[dict[str, o
             tool = {**tool, "description": f"{tool['description']} Användarens egna arbetssätt: {listing}."}
         out.append(tool)
     return out
+
+
+_STALE_CARD = (
+    "Kortet gäller inte längre: något har ändrats sedan det visades, eller så är ändringen redan gjord. "
+    "Inget nytt sparades. Be om ett nytt förslag i chatten."
+)
+
+
+def _checked_card_call(
+    layer: wl.WorkLayer, name: str, arguments: Mapping[str, object], token: str, subject: str
+) -> dict[str, object]:
+    """Ett ja från kortet gäller bara om förhandsvisningen skulle se likadan ut nu."""
+    draft = {key: value for key, value in arguments.items() if key not in ("confirmed", "request_id", "preview_state")}
+    try:
+        preview = _work_layer_call(layer, name, draft, token, subject)
+        current = layer.preview_state(token, name, draft, preview) if preview.get("status") == "preview" else None
+    except (wl.ToolInputError, wl.NotFound) as error:
+        raise wl.ToolInputError(_STALE_CARD) from error
+    if current != arguments["preview_state"]:
+        raise wl.ToolInputError(_STALE_CARD)
+    return {key: value for key, value in arguments.items() if key != "preview_state"}
 
 
 def _work_layer_call(

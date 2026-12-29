@@ -6,6 +6,8 @@ indexet och hämtar sedan metoden med ett id.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -1113,6 +1115,23 @@ class WorkLayer:
 
     # ------------------------------------------------------------ inskick och katalog
 
+    def preview_state(self, token: str, name: str, arguments: Mapping[str, object], preview: Mapping[str, object]) -> str:
+        """Kontrollsumma av förhandsvisningen och det den bygger på.
+
+        Ändras något innan användaren trycker Ja blir summan en annan, och då gäller inte svaret.
+        """
+        basis: object = None
+        if name == "submit_to_promptbanken" and arguments.get("kind") == "prompt":
+            prompt = self._library.get_library_prompt(access_token=token, prompt_id=arguments["id"]) or {}
+            basis = [prompt.get(key) for key in ("title", "summary", "content", "category")]
+        elif arguments.get("id") and (name == "save_my_bundle" or (name == "submit_to_promptbanken" and arguments.get("kind") == "bundle")):
+            bundle = self._library.get_my_bundle(access_token=token, bundle_id=str(arguments["id"])) or {}
+            basis = [bundle.get(key) for key in ("title", "summary", "items")]
+        elif preview.get("action") == "delete":
+            basis = self._target(token, str(arguments["id"]))[1]
+        text = json.dumps([name, preview, basis], ensure_ascii=False, sort_keys=True, default=str)
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
     def _resolve_product(self, token: str, kind: object, ident: object) -> tuple[str, str, str, int | None]:
         """(kind, uuid, namn, version) för en egen prompt eller skill."""
         if kind == "skill":
@@ -1145,7 +1164,7 @@ class WorkLayer:
             raise ToolInputError("consent_distribution och rights_attested måste vara true eller false.")
         if distribution and not rights:
             raise ToolInputError("Spridning till AI-tjänster kräver att användaren intygar att innehållet är användarens eget (rights_attested).")
-        confirm_text = sk.confirm_text_submit(name, version, distribution, kind)
+        confirm_text = sk.confirm_text_submit(name, version, distribution, kind, rights)
         public_id = sk.skill_id(arguments.get("id")) if kind == "skill" and not str(arguments.get("id", "")).startswith(sk.SKILL_PREFIX) else arguments.get("id")
         if arguments.get("confirmed") is not True:
             pending = [row for row in self._library.list_my_submissions(access_token=token, kind=kind, product_id=product_id) if row.get("state") == "review"]
@@ -1364,7 +1383,11 @@ class WorkLayer:
         if current is None and resolved is None:
             resolved = []
         name = (title or (current or {}).get("title"))
-        parts = [f"{'Ny bundle' if current is None else 'Ändrar bundlen'}: ”{name}”."]
+        parts = [f"{'Ny bundle' if current is None else 'Ändrar bundlen'}: ”{(current or {}).get('title') or name}”."]
+        if current is not None and title is not None and title.strip() != current.get("title"):
+            parts.append(f"Nytt namn: ”{title.strip()}”.")
+        if summary is not None and summary != ((current or {}).get("summary") or ""):
+            parts.append(f"Beskrivning: ”{summary}”." if summary else "Beskrivningen tas bort.")
         if resolved is not None:
             parts.append("Innehåll: " + (", ".join(
                 f"{r['name']}" + (f" (version {r['version']})" if r["version"] else "") for r in resolved) or "inga produkter än") + ".")
