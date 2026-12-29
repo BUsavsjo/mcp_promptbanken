@@ -1424,7 +1424,7 @@ class WorkLayer:
 
     def published_bundle(self, token: str, ref: str) -> dict[str, object]:
         bundle = self._library.get_published_bundle(access_token=token, slug=ref.removeprefix(sk.CATALOG_PREFIX))
-        if bundle is None:
+        if bundle is None or not bundle.get("distribution_allowed"):
             raise NotFound()
         if bundle.get("access") == "locked":
             return _locked_product(str(bundle.get("slug") or ref), bundle, "bundlen")

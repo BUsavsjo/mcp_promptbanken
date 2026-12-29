@@ -73,7 +73,7 @@ def test_scenario_1_no_tool_accepts_free_task_text():
 def test_scenario_2_investigation_gets_utredaren_with_adaptive_guidance(layer):
     support = layer.support(TOKEN, "utredaren", None)
     assert support["instructions"].startswith("---\nname: utredaren")
-    assert support["version"] == "1.1.0"
+    assert support["version"] == "1.1.1"
     joined = " ".join(support["how_to_apply"])
     assert "Skala efter uppgiften" in joined
     assert "hitta inte på fakta" in joined  # kvalitetskraven behålls

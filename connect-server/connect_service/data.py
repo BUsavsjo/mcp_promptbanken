@@ -299,7 +299,7 @@ class SupabaseConnectRepository:
         if kind in {"all", "skill", "bundle"} and normalized_category is None:
             wanted = {"skill", "bundle"} if kind == "all" else {kind}
             for row in self._rpc(access_token, "list_catalog_products"):
-                if row.get("kind") not in wanted or not row.get("distribution_allowed", True):
+                if row.get("kind") not in wanted or not row.get("distribution_allowed"):
                     continue
                 candidates.append(self._product_item(row))
         compounds = _compound_heads(normalized_query, candidates)

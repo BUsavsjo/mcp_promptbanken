@@ -66,7 +66,7 @@ class BundleLibrary(MemoryLibrary):
     def get_published_bundle(self, *, access_token, slug, version=None):
         if slug != "upphandling":
             return None
-        return {"slug": slug, "version": 1, "name": "Upphandling", "items": [
+        return {"slug": slug, "version": 1, "name": "Upphandling", "distribution_allowed": True, "items": [
             {"kind": "skill", "catalog_id": str(uuid.uuid4()), "version": 1, "slug": "offertgranskaren", "name": "Offertgranskaren"},
             {"kind": "prompt", "catalog_id": str(uuid.uuid4()), "version": 1, "slug": "sammanfatta", "name": "Sammanfatta"}]}
 
@@ -151,7 +151,7 @@ def test_published_bundle_points_to_catalog_skills(layer):
 
 
 def test_locked_paid_bundle_returns_only_metadata(layer, library):
-    library.get_published_bundle = lambda **kw: {"slug": "betald", "name": "Betald", "summary": "s", "version": 1, "item_count": 3,
+    library.get_published_bundle = lambda **kw: {"slug": "betald", "name": "Betald", "summary": "s", "version": 1, "item_count": 3, "distribution_allowed": True,
                                                  "offer": {"access_model": "paid", "price_amount_ore": 9900, "fictive": True}, "access": "locked"}
     result = layer.open_item(TOKEN, "bundle", "betald")
     assert result["access"] == "paid" and result["price_sek"] == 99.0 and "items" not in result
@@ -184,3 +184,14 @@ def test_tools_list_without_skills_is_unchanged(library):
     tools = {t["name"]: t for t in call(http_client(library), "tools/list").json()["result"]["tools"]}
     base = {t["name"]: t for t in wl.tool_definitions()}
     assert tools["get_connect_context"]["description"] == base["get_connect_context"]["description"]
+
+
+@pytest.mark.parametrize("flag", [False, None])
+@pytest.mark.parametrize("access", ["free", "locked"])
+def test_bundle_without_distribution_consent_is_never_shown(layer, library, flag, access):
+    bundle = {"slug": "dold", "name": "Dold", "version": 1, "access": access, "items": []}
+    if flag is not None:
+        bundle["distribution_allowed"] = flag
+    library.get_published_bundle = lambda **kw: bundle
+    with pytest.raises(NotFound):
+        layer.open_item(TOKEN, "bundle", "dold")

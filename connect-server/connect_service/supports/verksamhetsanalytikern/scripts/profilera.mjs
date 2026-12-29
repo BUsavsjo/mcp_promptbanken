@@ -4,7 +4,7 @@
 //
 // Skriver en profil: rader, kolumner, typ per kolumn, saknade värden, dubbletter, sammanfattande mått för
 // tal och avvikande värden. Filen läses bara lokalt. Ingenting skickas någonstans. Skriptet skriver aldrig ut
-// textvärden ur kolumner som ser ut att innehålla personuppgifter.
+// värden ur kolumner som ser ut att innehålla personuppgifter, varken text eller tal.
 //
 // Tal skrivs med decimalkomma eller decimalpunkt. Tomma värden och "-", "NA", "n/a", "saknas" räknas som saknade.
 import { readFileSync } from 'node:fs';
@@ -164,7 +164,8 @@ export function profile(rows, { maxExamples = 5 } = {}) {
       distinct: new Set(present).size,
       possiblyPersonal: personal,
     };
-    if (numeric) column.summary = summarize(numbers);
+    // Min, max och avvikande värden är cellvärden. I en kolumn med personnummer vore de personnummer.
+    if (numeric && !personal) column.summary = summarize(numbers);
     if (mixed) {
       const nonNumeric = present.filter((v, i) => numbers[i] === null);
       column.nonNumericCount = nonNumeric.length;
@@ -186,7 +187,7 @@ export function profile(rows, { maxExamples = 5 } = {}) {
     warnings.push('Sista raden är en summarad. Den ingår inte i beräkningarna och används bara för att kontrollera summorna.');
     columns.forEach((column, index) => {
       const stated = parseNumber(totalRow[index] ?? '');
-      if (column.type !== 'tal' || stated === null) return;
+      if (!column.summary || stated === null) return;
       const calculated = column.summary.sum;
       const matches = Math.abs(calculated - stated) <= Math.max(0.01, Math.abs(stated) * 0.0005);
       totalChecks.push({ column: column.name, stated, calculated, matches });
