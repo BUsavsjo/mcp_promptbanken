@@ -21,37 +21,71 @@
   /* Serverns text slutar med en fråga: "Vill du spara det?" */
   var QUESTION = /\s*Vill du ([^?]*)\?\s*$/;
   var DONE = { saved: "Sparat", submitted: "Skickat till granskning", withdrawn: "Tillbakadraget", deleted: "Borttaget" };
-  var ANSWERED = "Du har svarat i chatten.";
 
-  function renderPreview(data) {
+  function renderDone(data) {
+    PB.show(PB.card("Klart", DONE[data.status], String(data.saved_text || "")
+      .replace(/^(Sparat\.|Klart\.|Skickat till granskning:)\s*/, "").replace(/\s*Gransknings-id: [0-9a-f-]+\./, "")));
+  }
+
+  function isDone(data) {
+    return Boolean(data) && Object.prototype.hasOwnProperty.call(DONE, data.status) && data.verified === true;
+  }
+
+  function renderPreview(data, confirm) {
     var text = String(data.confirm_text);
     var asked = QUESTION.exec(text);
     var what = text.replace(QUESTION, "");
     var verb = asked && /^spara/.test(asked[1]) ? "Ja, spara" : asked && /^skicka/.test(asked[1]) ? "Ja, skicka" : "Ja, gör det";
-    var state = PB.ui("confirm:" + data.will_become_version + ":" + text);
+    var direct = Boolean(confirm && confirm.name && confirm.arguments) && PB.canCallTools();
+    var state = PB.ui("confirm:" + (confirm ? confirm.arguments.request_id : data.will_become_version + ":" + text));
+    if (state.done) { renderDone(state.done); return; }
     var card = PB.card("Inget är ändrat ännu", asked ? "Vill du " + asked[1] + "?" : "Stämmer det här?", null);
     card.append(el("p", null, what));
     if (data.note) card.append(el("p", "pb-small", data.note));
 
     var buttons = [];
     function lock(locked) { buttons.forEach(function (button) { button.disabled = locked; }); }
-    function answer(message) {
+    function answered(note) {
+      state.answered = note;
+      PB.status(note);
+      PB.saveUi();
+    }
+    /* Utan direktanrop svarar användaren i samtalet. Texten säger vad svaret gäller. */
+    function say(message) {
       lock(true);
       PB.status("");
-      PB.sendMessage(message).then(function () {
-        state.answered = true;
-        PB.status("Skickat till chatten.");
-        PB.saveUi();
-      }, function () {
+      PB.sendMessage(message).then(function () { answered("Skickat till chatten."); }, function () {
         lock(false);
         PB.status("Kunde inte skicka. Svara ja eller nej i chatten.", true);
       });
     }
-    /* Svaret säger vad det gäller, så att ett ja aldrig hamnar på fel förslag. */
-    buttons.push(
-      PB.button("Nej", "pb-secondary", function () { answer("Nej, låt bli: " + what); }),
-      PB.button(verb, "pb-primary", function () { answer(verb + ": " + what); })
-    );
+    function yes() {
+      if (!direct) { say(verb + ": " + what); return; }
+      lock(true);
+      PB.status("Arbetar …");
+      PB.callTool(confirm.name, confirm.arguments).then(function (result) {
+        if (isDone(result)) {
+          state.done = { status: result.status, verified: true, saved_text: result.saved_text };
+          PB.saveUi();
+          renderDone(result);
+          PB.tellModel("Användaren tryckte på Ja i kortet och det är klart. Spara inte igen. " + (result.saved_text || "")).catch(function () {});
+          return;
+        }
+        if (!renderOther(result)) throw new Error("");
+      }).catch(function (error) {
+        lock(false);
+        var reason = error && error.message;
+        if (/^timeout/.test(reason)) PB.status("Fick inget besked. Fråga i chatten om ändringen blev sparad.", true);
+        else PB.status("Kunde inte bekräfta att det blev sparat." + (reason && reason !== "refused" ? " " + reason : ""), true);
+      });
+    }
+    function no() {
+      if (!direct) { say("Nej, låt bli: " + what); return; }
+      lock(true);
+      answered("Du sa nej. Inget har ändrats.");
+      PB.tellModel("Användaren tryckte på Nej i kortet. Inget är ändrat. Fråga inte igen om samma sak: " + what).catch(function () {});
+    }
+    buttons.push(PB.button("Nej", "pb-secondary", no), PB.button(verb, "pb-primary", yes));
     card.append(PB.actions(buttons[0], buttons[1]));
     if (data.skill_md) {
       var panel = el("div", "pb-details");
@@ -61,7 +95,7 @@
       card.append(toggle, panel);
     }
     PB.show(card);
-    if (state.answered) { lock(true); PB.status(ANSWERED); }
+    if (state.answered) { lock(true); PB.status(state.answered); }
   }
 
   function renderStopped(title, reasons) {
@@ -75,17 +109,19 @@
 
   function strings(value) { return Array.isArray(value) ? value.filter(function (v) { return typeof v === "string"; }) : []; }
 
-  PB.onData(function (data) {
+  function renderOther(data) {
     var status = data && data.status;
-    if (status === "preview" && data.confirm_text) { renderPreview(data); return; }
-    if (Object.prototype.hasOwnProperty.call(DONE, status) && data.verified === true) {
-      PB.show(PB.card("Klart", DONE[status], String(data.saved_text || "").replace(/^(Sparat\.|Klart\.|Skickat till granskning:)\s*/, "").replace(/\s*Gransknings-id: [0-9a-f-]+\./, "")));
-      return;
-    }
-    if (status === "blocked") { renderStopped("Förslaget verkar innehålla känsliga uppgifter", strings(data.privacy_findings)); return; }
-    if (status === "invalid") { renderStopped("Något behöver rättas först", strings(data.errors)); return; }
-    if (status === "unchanged") { PB.notice("Det gäller redan. Inget har ändrats.", "Mitt"); return; }
-    PB.notice("Kunde inte visa ändringen. Svaret finns i chatten.", "Mitt");
+    if (status === "blocked") renderStopped("Förslaget verkar innehålla känsliga uppgifter", strings(data.privacy_findings));
+    else if (status === "invalid") renderStopped("Något behöver rättas först", strings(data.errors));
+    else if (status === "unchanged") PB.notice("Det gäller redan. Inget har ändrats.", "Mitt");
+    else return false;
+    return true;
+  }
+
+  PB.onData(function (data, meta) {
+    if (data && data.status === "preview" && data.confirm_text) renderPreview(data, meta["promptbanken/confirm"]);
+    else if (isDone(data)) renderDone(data);
+    else if (!renderOther(data)) PB.notice("Kunde inte visa ändringen. Svaret finns i chatten.", "Mitt");
   });
   PB.start(function () { PB.notice("Svaret finns i chatten.", "Mitt"); });
 })();

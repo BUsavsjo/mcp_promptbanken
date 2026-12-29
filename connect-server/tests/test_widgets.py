@@ -95,13 +95,64 @@ def test_tool_answers_are_the_same_with_and_without_widgets(client):
 def test_sources_inject_no_html_load_nothing_and_store_nothing(name):
     html = widgets.render_widget(name)
     for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function",
-                      "http://", "https://", "localStorage", "sessionStorage", "fetch(", "tools/call", "overflow-y"):
+                      "http://", "https://", "localStorage", "sessionStorage", "fetch(", "overflow-y"):
         assert forbidden not in html, forbidden
 
 
-def test_the_confirm_card_only_sends_a_chat_message():
-    """Ett ja ska komma från användaren i samtalet. Kortet sparar aldrig själv."""
-    html = widgets.render_widget("my-confirm")
-    assert "PB.sendMessage(" in html
-    assert "request_id" not in html and "confirmed" not in html
-    assert re.search(r"data\.verified === true", html)
+def call(client, name, arguments):
+    return rpc(client, "tools/call", {"name": name, "arguments": arguments}).json()["result"]
+
+
+SKILL = {"name": "Offertgranskaren", "description": "Granskar offerter.", "use_when": "När en offert ska bedömas.",
+         "not_when": "Vid prisfrågor.", "instructions": "Granska pris och villkor."}
+
+
+def test_a_preview_carries_the_exact_save_call_for_the_card_only(client):
+    result = call(client, "create_my_skill", {"skill": SKILL})
+    confirm = result["_meta"]["promptbanken/confirm"]
+    assert confirm["name"] == "create_my_skill"
+    assert confirm["arguments"]["skill"] == SKILL and confirm["arguments"]["confirmed"] is True
+    # Modellen ser inte anropet: det ligger bara i _meta.
+    assert "request_id" not in result["structuredContent"]
+    assert confirm["arguments"]["request_id"] not in result["content"][0]["text"]
+
+    saved = call(client, confirm["name"], confirm["arguments"])
+    assert saved["structuredContent"]["status"] == "saved" and saved["structuredContent"]["verified"] is True
+    assert "_meta" not in saved
+    # Samma knapp en gång till, till exempel efter omladdning, sparar inte igen.
+    again = call(client, confirm["name"], confirm["arguments"])
+    assert again["structuredContent"]["id"] == saved["structuredContent"]["id"]
+    assert len(call(client, "list_my_skills", {})["structuredContent"]["items"]) == 1
+
+
+def test_an_old_profile_card_cannot_overwrite_a_newer_change(client):
+    def preview(text):
+        return call(client, "save_my_profile", {"rules": {"add": [{"text": text, "applies_to": ["all"]}]}})["_meta"]["promptbanken/confirm"]
+
+    first, second = preview("Kortare svar"), preview("Fler exempel")
+    assert first["arguments"]["expected_version"] == 0
+    assert call(client, second["name"], second["arguments"])["structuredContent"]["status"] == "saved"
+    late = rpc(client, "tools/call", first).json()
+    assert "Inget sparades" in late["error"]["message"]
+
+
+def test_stopped_previews_carry_no_save_call(client):
+    result = call(client, "create_my_skill", {"skill": {"name": "X"}})
+    assert result["structuredContent"]["status"] == "invalid" and "_meta" not in result
+
+
+def test_only_tools_that_ask_first_may_be_called_from_a_card(client):
+    tools = rpc(client, "tools/list").json()["result"]["tools"]
+    allowed = {t["name"] for t in tools if t.get("_meta", {}).get("openai/widgetAccessible")}
+    assert allowed == {name for name, widget in widgets.TOOL_WIDGETS.items() if widget == "my-confirm"}
+
+
+def test_only_the_confirm_card_calls_tools_and_saved_needs_verification():
+    assert "PB.callTool(" in widgets.render_widget("my-confirm")
+    assert re.search(r"data\.verified === true", widgets.render_widget("my-confirm"))
+    for name in ("my-list", "my-detail"):
+        assert "PB.callTool(" not in widgets.render_widget(name)
+
+
+def test_changed_cards_get_a_new_address():
+    assert widgets.widget_uri("my-confirm") == "ui://promptbanken-connect/my-confirm-v2.html"

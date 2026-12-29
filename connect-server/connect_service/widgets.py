@@ -2,19 +2,23 @@
 
 Stil och brygga (widgets/base.css och widgets/bridge.js) är kopior från
 Promptbanken Open 1.4.0 (mcp-server/widgets), så att korten ser likadana ut.
-Ändra där först. Widgetarna laddar inget utifrån och anropar inga verktyg:
-en knapp skickar bara ett meddelande i samtalet, som användaren ser.
+Ändra där först. Bryggan har dessutom callTool, tellModel och _meta för
+godkännandekortet. Widgetarna laddar inget utifrån. Bara godkännandekortet
+anropar verktyg, och bara det anrop servern förberett i förhandsvisningen;
+övriga knappar skickar ett meddelande i samtalet, som användaren ser.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
+from uuid import uuid4
 
 MIME_TYPE = "text/html;profile=mcp-app"
 _DIR = Path(__file__).resolve().parent / "widgets"
 # Höj när widgetarna ändras: klienterna cachar en widget på dess adress.
-_URI_VERSION = "v1"
+_URI_VERSION = "v2"
 
 WIDGETS: dict[str, tuple[str, str]] = {
     "my-list": ("Promptbanken – mitt", "Egna skills, bibliotek, bundles, inskick eller träffar i katalogen att välja bland."),
@@ -78,4 +82,25 @@ def read_resource(uri: object, domain: str) -> dict[str, object] | None:
 
 def with_widget(tool: dict[str, object]) -> dict[str, object]:
     name = TOOL_WIDGETS.get(str(tool["name"]))
-    return {**tool, "_meta": {"ui": {"resourceUri": widget_uri(name)}}} if name else tool
+    if name is None:
+        return tool
+    meta: dict[str, object] = {"ui": {"resourceUri": widget_uri(name)}}
+    if name == "my-confirm":
+        meta["openai/widgetAccessible"] = True
+    return {**tool, "_meta": meta}
+
+
+def confirm_meta(name: str, arguments: Mapping[str, object], payload: Mapping[str, object]) -> dict[str, object] | None:
+    """Anropet som Ja-knappen gör: exakt det som förhandsvisades.
+
+    Ligger i svarets _meta, som är till för kortet och inte för modellen. Ett fast
+    request_id gör att samma kort aldrig sparar två gånger.
+    """
+    if TOOL_WIDGETS.get(name) != "my-confirm" or payload.get("status") != "preview":
+        return None
+    call = {**arguments, "confirmed": True, "request_id": str(uuid4())}
+    version = payload.get("will_become_version")
+    if isinstance(version, int) and (name == "save_my_profile" or (name == "save_my_way_of_working" and "id" in arguments)):
+        # Ett gammalt kort får inte skriva över en nyare ändring.
+        call.setdefault("expected_version", version - 1)
+    return {"promptbanken/confirm": {"name": name, "arguments": call}}

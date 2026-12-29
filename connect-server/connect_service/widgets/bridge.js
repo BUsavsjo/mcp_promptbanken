@@ -4,14 +4,17 @@
 (function () {
   "use strict";
   var PROTOCOL_VERSION = "2026-01-26";
-  var APP_INFO = { name: "promptbanken-connect-widgets", version: "0.8.0" };
+  var APP_INFO = { name: "promptbanken-connect-widgets", version: "0.8.1" };
   var FALLBACK_MS = 2000;
   var INIT_TIMEOUT_MS = 60000;
   var REQUEST_TIMEOUT_MS = 10000;
+  /* Värden kan fråga användaren om lov innan verktyget körs. */
+  var TOOL_TIMEOUT_MS = 120000;
   var pending = {};
   var nextId = 1;
   var handlers = [];
   var hostContext = {};
+  var hostCapabilities = {};
   var connected = false;
   var received = false;
   var sizeScheduled = false;
@@ -97,20 +100,21 @@
   function onInitialized(result) {
     if (connected) return;
     connected = true;
+    hostCapabilities = (result && result.hostCapabilities) || {};
     applyContext(result && result.hostContext);
     notify("ui/notifications/initialized");
     scheduleSize();
   }
 
-  function deliver(data) {
+  function deliver(data, meta) {
     received = true;
-    handlers.forEach(function (handler) { handler(data); });
+    handlers.forEach(function (handler) { handler(data, meta || {}); });
     scheduleSize();
   }
 
   function fromOpenAi() {
     var host = openai();
-    if (host && host.toolOutput) { deliver(host.toolOutput); return true; }
+    if (host && host.toolOutput) { deliver(host.toolOutput, host.toolResponseMetadata); return true; }
     return false;
   }
 
@@ -134,7 +138,7 @@
       return;
     }
     var params = message.params || {};
-    if (message.method === "ui/notifications/tool-result" && params.structuredContent) deliver(params.structuredContent);
+    if (message.method === "ui/notifications/tool-result" && params.structuredContent) deliver(params.structuredContent, params._meta);
     if (message.method === "ui/notifications/host-context-changed") applyContext(params);
   });
 
@@ -149,6 +153,13 @@
   function accepted(result) {
     if (result && result.isError) throw new Error("refused");
     return result;
+  }
+
+  /* Verktygets svar som objekt, eller ett fel med serverns text. */
+  function toolData(result) {
+    var text = result && (typeof result.result === "string" ? result.result : result.content && result.content[0] && result.content[0].text);
+    if (result && result.isError) throw new Error(text || "refused");
+    return (result && result.structuredContent) || JSON.parse(text);
   }
 
   var PB = {
@@ -175,6 +186,19 @@
       var host = openai();
       if (host && host.sendFollowUpMessage) return host.sendFollowUpMessage({ prompt: text });
       return Promise.reject(new Error("no host"));
+    },
+    canCallTools: function () {
+      var host = openai();
+      return Boolean((connected && hostCapabilities.serverTools) || (host && host.callTool));
+    },
+    callTool: function (name, args) {
+      var call = connected && hostCapabilities.serverTools ? request("tools/call", { name: name, arguments: args }, TOOL_TIMEOUT_MS) : openai().callTool(name, args);
+      return Promise.resolve(call).then(toolData);
+    },
+    /* Berättar för modellen vad användaren gjorde i kortet. Får gärna misslyckas. */
+    tellModel: function (text) {
+      if (!connected || !hostCapabilities.updateModelContext) return Promise.reject(new Error("unsupported"));
+      return request("ui/update-model-context", { content: [{ type: "text", text: text }] }).then(accepted);
     },
     openLink: function (url) {
       if (connected) return request("ui/open-link", { url: url }).then(accepted);
