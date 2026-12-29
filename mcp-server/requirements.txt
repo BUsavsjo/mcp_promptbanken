@@ -3,3 +3,5 @@ anyio>=4.5
 starlette>=0.27
 uvicorn>=0.30
 httpx>=0.27
+# mcp 1.2.0 uses a private pydantic helper that is gone in 2.14; keep the version proven in production.
+pydantic==2.13.5
