@@ -8,6 +8,7 @@ formar bara det som visas för modellen och användaren.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 
 SKILL_PREFIX = "skill:"
@@ -60,6 +61,11 @@ def slug_from_id(value: str) -> str:
 def _short(text: object, limit: int) -> str:
     value = " ".join(str(text or "").split())
     return value if len(value) <= limit else value[: limit - 1].rstrip() + "…"
+
+
+def when_clause(text: object) -> str:
+    """Texten efter "Används när:", utan att upprepa inledningen."""
+    return re.sub(r"^(använd(s)?( den| skillen)? när|när)\s+", "", str(text or "").strip(), flags=re.IGNORECASE).rstrip(".")
 
 
 def index_entry(row: Mapping[str, object], *, compact: bool = False) -> dict[str, object]:
@@ -153,7 +159,7 @@ def changed_fields(before: Mapping[str, object] | None, after: Mapping[str, obje
 
 
 def confirm_text_create(spec: Mapping[str, object]) -> str:
-    use_when = _short(spec.get("use_when"), 200).rstrip(".")
+    use_when = _short(when_clause(spec.get("use_when")), 200)
     files = spec.get("files") or []
     extra = f" Med {len(files)} referensfil{'er' if len(files) != 1 else ''}." if files else ""
     return (

@@ -20,7 +20,7 @@ from connect_service import widgets
 from connect_service import work_layer as wl
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_VERSION = "0.9.0"
+SERVER_VERSION = "0.9.1"
 
 tool_logger = logging.getLogger("connect.tools")
 _SAFE_TARGET = re.compile(r"^(?:skill:|mitt:|katalog:)?[a-z0-9][a-z0-9-]{0,63}$")

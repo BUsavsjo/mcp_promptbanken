@@ -71,6 +71,21 @@ def test_create_saves_verifies_and_is_idempotent(layer, library):
     assert library.skill_writes == ["create"]
 
 
+@pytest.mark.parametrize("start", ["Använd när ", "Används när ", "Använd den när ", "När ", "när "])
+def test_create_card_does_not_repeat_when(layer, start):
+    preview = layer.create_skill(TOKEN, {"skill": {**OFFERT, "use_when": start + "användaren har en offert."}})
+    assert "Används när: användaren har en offert." in preview["confirm_text"]
+
+
+def test_create_card_keeps_a_description_that_has_no_lead_in(layer):
+    preview = layer.create_skill(TOKEN, {"skill": {**OFFERT, "use_when": "Användaren har en offert."}})
+    assert "Används när: Användaren har en offert." in preview["confirm_text"]
+
+
+def test_saved_skill_says_it_is_on_the_account_without_repeating_the_preview(layer):
+    assert create(layer)["saved_text"] == "Sparat. Skillen finns nu på ditt konto."
+
+
 def test_create_requires_request_id_when_confirmed(layer):
     with pytest.raises(ToolInputError):
         layer.create_skill(TOKEN, {"skill": OFFERT, "confirmed": True})

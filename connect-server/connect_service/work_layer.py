@@ -988,13 +988,12 @@ class WorkLayer:
             created = self._library.create_my_skill(access_token=token, spec=spec, request_id=request_id)
             sid = sk.skill_id(created.get("slug"))
             self._verify_skill(token, sid, int(created.get("version") or 1))
-            confirm_text = sk.confirm_text_create(spec)
             return {
                 "status": "saved",
                 "verified": True,
                 "id": sid,
                 "version": created.get("version"),
-                "saved_text": "Sparat. " + confirm_text.removesuffix(" Vill du spara den?"),
+                "saved_text": "Sparat. Skillen finns nu på ditt konto.",
             }
         stop, result = self._validated(token, spec, None)
         if stop:
@@ -1552,9 +1551,7 @@ class WorkLayer:
         name = new_doc["name"]
         if current is None:
             base = f" Bygger på {self._catalog.support_payload(str(new_doc['extends']))['name']}." if new_doc.get("extends") and self._catalog.has(str(new_doc["extends"])) else ""
-            use_when = str(new_doc.get("use_when") or "").strip().rstrip(".")
-            if use_when[:4].casefold() == "när ":
-                use_when = use_when[4:]
+            use_when = sk.when_clause(new_doc.get("use_when"))
             return f"Nytt arbetssätt: ”{name}”. Används när: {use_when}.{base} Vill du spara det?"
         changed = [label.lower() for key, label in personal.WAY_FIELDS.items() if key != "active" and current.get(key) != new_doc.get(key)]
         also = f" Ändrar även: {', '.join(changed)}." if changed else ""
