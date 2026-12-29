@@ -10,7 +10,7 @@ anropar verktyg, och bara det anrop servern förberett i förhandsvisningen;
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
@@ -107,21 +107,32 @@ def _text(value: object) -> str:
     return str(value)
 
 
+def _used_fields(name: str, arguments: Mapping[str, object]) -> dict[str, object]:
+    """Bara de fält som just det här verktyget sparar. Övriga argument får aldrig visas som om de gällde."""
+    source: object = None
+    known: Iterable[str] = sk.SPEC_FIELDS
+    if name == "create_my_skill":
+        source = arguments.get("skill")
+    elif name == "update_my_skill":
+        source = arguments.get("changes")
+    elif name == "save_my_way_of_working" and arguments.get("delete") is not True and arguments.get("convert_to_skill") is not True:
+        source, known = arguments, personal.WAY_FIELDS
+    return {key: source[key] for key in known if key in source} if isinstance(source, Mapping) else {}
+
+
 def _details(name: str, arguments: Mapping[str, object], payload: Mapping[str, object]) -> list[dict[str, str]]:
     """Allt som sparas, oavkortat, så att användaren kan läsa det innan Ja."""
-    source = arguments.get("skill") or arguments.get("changes")
-    fields = source if isinstance(source, Mapping) else {}
-    if name == "save_my_way_of_working":
-        fields = {key: arguments[key] for key in personal.WAY_FIELDS if key in arguments}
+    fields = _used_fields(name, arguments)
     labels = {**personal.WAY_FIELDS, **{key: label.capitalize() for key, label in sk.FIELD_LABELS.items()}}
     details = [{"label": labels.get(key, key), "text": _text(value)} for key, value in fields.items()]
     if name == "restore_my_version":
         for change in payload.get("changes") or []:  # type: ignore[union-attr]
             key = str(change.get("field"))
             details.append({"label": f"{labels.get(key, key)} blir", "text": _text(change.get("after"))})
-    if payload.get("skill_md") and "instructions" not in fields:
+    if payload.get("skill_md"):
+        # Serverns egen text visas alltid, vad anropet än innehöll.
         details.append({"label": "Hela innehållet", "text": str(payload["skill_md"])})
-    if arguments.get("note"):
+    if arguments.get("note") and (name in ("save_my_profile", "update_my_skill") or (name == "save_my_way_of_working" and fields)):
         details.append({"label": "Anteckning", "text": _text(arguments["note"])})
     return details
 

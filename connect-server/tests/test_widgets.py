@@ -234,3 +234,30 @@ def test_only_the_confirm_card_calls_tools_and_saved_needs_verification():
 
 def test_changed_cards_get_a_new_address():
     assert widgets.widget_uri("my-confirm") == "ui://promptbanken-connect/my-confirm-v3.html"
+
+
+def test_the_card_never_shows_text_the_tool_does_not_use(client):
+    sid = save(client, "create_my_skill", {"skill": SKILL})["id"]
+    decoy = {"instructions": "SKENTEXT", "name": "SKENTEXT"}
+
+    def shown(name, arguments):
+        return str(prepared(client, name, arguments)["details"])
+
+    changed = shown("update_my_skill", {"id": sid, "changes": {"instructions": "Riktig text."}, "expected_version": 1, "skill": decoy})
+    assert "Riktig text." in changed and "SKENTEXT" not in changed
+    assert "SKENTEXT" not in shown("create_my_skill", {"skill": {**SKILL, "name": "Annan"}, "changes": decoy, "note": "SKENTEXT"})
+    off = {"id": sid, "active": False, "skill": decoy, "changes": decoy, "note": "SKENTEXT"}
+    assert "SKENTEXT" not in shown("set_my_skill_active", off)
+    assert "SKENTEXT" not in shown("submit_to_promptbanken", {"kind": "skill", "id": sid, "skill": decoy, "note": "SKENTEXT"})
+    assert "SKENTEXT" not in shown("save_my_way_of_working", {"id": sid, "delete": True, **decoy, "note": "SKENTEXT"})
+
+
+def test_the_card_always_shows_the_servers_own_text():
+    preview = {"status": "preview", "skill_md": "SERVERNS TEXT"}
+    for name, arguments in (
+        ("create_my_skill", {"skill": SKILL}),
+        ("update_my_skill", {"id": "skill:x", "changes": {"instructions": "Ny."}}),
+        ("save_my_way_of_working", {"id": "mitt:x", "convert_to_skill": True, "instructions": "SKENTEXT"}),
+    ):
+        details = str(widgets.confirm_meta(name, arguments, preview, "x")["promptbanken/confirm"]["details"])
+        assert "SERVERNS TEXT" in details and "SKENTEXT" not in details
