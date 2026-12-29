@@ -612,11 +612,15 @@ def _catalog_prompt_area_meta(
             return area_index[prompt_id]
         if prompt_slug and prompt_slug in area_index:
             return area_index[prompt_slug]
+    area = prompt.get("area")
+    # Mallen ligger inte i något paket: ta paketets titel om området är ett
+    # paket, annars ett läsbart ord i stället för en slug.
+    package_label = next((meta["area_label"] for meta in (area_index or {}).values() if meta["area"] == area), None)
     return {
-        "area": prompt.get("area"),
+        "area": area,
         # Målgruppen är inte områdets namn -- den gav "ledarskap" etiketten
         # "Chefer, verksamhetsutvecklare, ..." i recommend_packages.
-        "area_label": prompt.get("area_label") or prompt.get("area"),
+        "area_label": prompt.get("area_label") or package_label or (area.replace("-", " ").capitalize() if area else area),
         "context_key": prompt.get("context_key"),
     }
 
@@ -764,6 +768,10 @@ def _search_templates_payload(
         payload["hint"] = (
             f"Okänt område '{area}'. Giltiga områden är paketens slug från list_packages."
         )
+    elif not matches:
+        payload["hint"] = (
+            "Inga mallar matchar. Prova ett annat allmänt ord för uppgiften, eller search_content för artiklar och skills."
+        )
     if role and recommendation is not None:
         payload["role_recognized"] = recommendation["role_recognized"]
         payload["matched_role"] = recommendation["matched_role"]
@@ -830,7 +838,7 @@ def _get_template_payload(
                 context_keys=normalized_contexts,
                 metadata={"tool": "get_prompt"},
             )
-        return {"status": "error", "message": f"Ingen mall hittades med id {template_id!r}."}
+        return {"status": "error", "code": "template_not_found", "message": f"Ingen mall hittades med id {template_id!r}."}
 
     try:
         variants = _catalog.get_published_prompt(selected["slug"], context_keys=normalized_contexts)
@@ -853,7 +861,7 @@ def _get_template_payload(
                 context_keys=normalized_contexts,
                 metadata={"tool": "get_prompt"},
             )
-        return {"status": "error", "message": f"Ingen mall hittades med id {template_id!r}."}
+        return {"status": "error", "code": "template_not_found", "message": f"Ingen mall hittades med id {template_id!r}."}
 
     for variant in variants:
         if str(variant.get("id")) == template_id:
@@ -899,7 +907,7 @@ def _get_template_payload(
             context_keys=normalized_contexts,
             metadata={"tool": "get_prompt"},
         )
-    return {"status": "error", "message": f"Ingen mall hittades med id {template_id!r}."}
+    return {"status": "error", "code": "template_not_found", "message": f"Ingen mall hittades med id {template_id!r}."}
 
 
 def _list_packages_payload(
@@ -3422,6 +3430,7 @@ def _tool_definitions(mcp_key: str = "") -> list[dict[str, Any]]:
                             "image": _nullable("string"),
                             "instructions_available": {"type": "boolean", "description": "False when the skill needs the files in its package."},
                             "instructions": _nullable("string"),
+                            "instructions_note": _nullable("string") | {"description": "Why instructions cannot be given, and what to do instead."},
                         },
                         "additionalProperties": True,
                     },

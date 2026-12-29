@@ -82,6 +82,15 @@ class SearchAreaTests(unittest.TestCase):
         self.assertEqual(payload["total_matches"], 0)
         self.assertIn("list_packages", payload["hint"])
 
+    def test_no_matches_in_a_known_area_also_gives_a_hint(self) -> None:
+        with (
+            patch("server.mcp_server._list_templates_payload", return_value=self.CATALOG),
+            patch("server.mcp_server._catalog_template_packages", return_value={}),
+        ):
+            payload = _search_templates_payload(query="zzzz-no-such-template-987654321")
+        self.assertEqual(payload["total_matches"], 0)
+        self.assertIn("search_content", payload["hint"])
+
     def test_known_area_has_no_hint(self) -> None:
         payload = self._search("kommunikation")
         self.assertEqual(payload["total_matches"], 1)
@@ -152,7 +161,7 @@ class RecommendPackagesTests(unittest.TestCase):
 
     def test_area_label_fallback_never_uses_the_audience(self) -> None:
         meta = server_mcp._catalog_prompt_area_meta({"area": "processer", "audience_label": "Chefer"})
-        self.assertEqual(meta["area_label"], "processer")
+        self.assertEqual(meta["area_label"], "Processer")
 
     def test_output_schema_declares_the_new_fields(self) -> None:
         schema = _public_tool("recommend_packages")["outputSchema"]

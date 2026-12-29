@@ -43,7 +43,12 @@ _TIMEOUT_SECONDS = 3.0
 # Träffar som bara nuddar frågan (ett vanligt ord långt ner i texten) hjälper ingen.
 _MIN_SHARE_OF_BEST = 0.3
 # Förstärkningsord säger inget om ämnet men är ovanliga nog att annars styra ordningen.
-_FILLER = frozenset({"battre", "bast", "basta", "bra", "verkligen", "egentligen", "helt", "snabbt", "enkelt"})
+_FILLER = frozenset({"battre", "bast", "basta", "bra", "verkligen", "egentligen", "helt", "snabbt", "enkelt", "finns"})
+
+_NEEDS_PACKAGE = (
+    "Skillen behöver filerna i sitt paket, så instruktionerna räcker inte ensamma. "
+    "Hänvisa till download_url eller hjälp till utifrån stegen."
+)
 
 _ARTICLE_KEYS = {
     "slug", "kind", "title", "summary", "category", "date", "url", "image",
@@ -194,12 +199,21 @@ def _title(card: dict[str, Any]) -> str:
     return " ".join(re.findall(r"\w+", _fold(card["title"])))
 
 
-def _rank(query: str, entries: list[tuple[dict[str, Any], tuple[str, str, str]]]) -> list[dict[str, Any]]:
+def _rank(
+    query: str, entries: list[tuple[dict[str, Any], tuple[str, str, str]]], only_skills: bool = False
+) -> list[dict[str, Any]]:
     """Samma ordvikter som search_templates: ett ovanligt ord väger mer än ett vanligt."""
     had_words, terms = query_terms(query)
     if not terms:
         return [] if had_words else [card for card, _ in entries]
-    terms = [term for term in terms if term not in _FILLER] or terms
+    terms = ["skill" if term == "skills" else term for term in terms]
+    topic = [term for term in terms if term not in _FILLER]
+    if only_skills and "skill" in topic:
+        # Bland enbart skills säger ordet "skill" inget om vilken som söks.
+        topic = [term for term in topic if term != "skill"]
+        if not topic:
+            return [card for card, _ in entries]
+    terms = topic or terms
     phrase = " ".join(re.findall(r"\w+", _fold(query)))
     levels = [[_level(term, fields) for term in terms] for _, fields in entries]
     found = [sum(1 for row in levels if row[i] > 0) for i in range(len(terms))]
@@ -233,7 +247,7 @@ def search_content(query: str = "", kind: str = "all", limit: int = DEFAULT_LIMI
     entries.sort(key=lambda entry: entry[0]["date"], reverse=True)
     if kind in ("all", "skill"):
         entries += [(_skill_card(s), _skill_fields(s)) for s in index["skills"]]
-    matches = _rank(query, entries)
+    matches = _rank(query, entries, only_skills=kind == "skill")
     results = matches[:limit]
     return {
         "status": "ok",
@@ -290,5 +304,6 @@ def get_agent_skill(slug: str, include_instructions: bool = False) -> dict[str, 
             **{key: _absolute(skill[key]) for key in _SKILL_LINKS},
             "instructions_available": skill["instructions"] is not None,
             "instructions": skill["instructions"] if include_instructions else None,
+            "instructions_note": None if skill["instructions"] is not None else _NEEDS_PACKAGE,
         },
     }

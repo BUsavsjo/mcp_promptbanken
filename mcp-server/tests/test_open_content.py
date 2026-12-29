@@ -145,6 +145,14 @@ class SearchTests(ContentCase):
             with self.subTest(query):
                 self.assertEqual(self.top(query, "skill")[0], expected)
 
+    def test_the_word_skill_lists_every_skill(self) -> None:
+        for query in ("skill", "skills", "Skills", "vilka skills finns"):
+            with self.subTest(query):
+                self.assertEqual(open_content.search_content(query, "skill", limit=20)["total_matches"], 10)
+        # Ordet säger inget om vilken skill det gäller och får inte störa ämnet.
+        self.assertEqual(self.top("skill för workshop", "skill")[0], "workshopledaren")
+        self.assertEqual(self.top("skills", n=20), self.top("skill", n=20))
+
     def test_kind_filters_and_news(self) -> None:
         for kind in ("article", "guide", "review", "external", "skill"):
             with self.subTest(kind):
@@ -211,6 +219,8 @@ class LookupTests(ContentCase):
         skill = open_content.get_agent_skill("processkartan", include_instructions=True)["skill"]
         self.assertIsNone(skill["instructions"])
         self.assertIs(skill["instructions_available"], False)
+        self.assertIn("paket", skill["instructions_note"])
+        self.assertIsNone(open_content.get_agent_skill("utredaren")["skill"]["instructions_note"])
 
     def test_unknown_slugs(self) -> None:
         self.assertEqual(open_content.get_article("finns-inte")["code"], "article_not_found")

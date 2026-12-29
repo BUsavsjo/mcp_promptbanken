@@ -1,5 +1,13 @@
 # Logg
 
+## 2026-12-29 - Rättningar efter klienttest av 1.4.0 på DEV
+
+- Orden "skill" och "skills" ger alla skills när sökningen gäller skills ("skills" gav noll träffar).
+- Mallar utanför paket får ett läsbart områdesnamn i stället för slug.
+- `get_template` svarar `template_not_found`, mallsökning utan träff ger en ledtråd och `get_agent_skill` förklarar varför instruktioner saknas.
+- En knapp som skickat till chatten går inte att trycka på igen. Nekas sändningen går det att försöka på nytt.
+- Kvar är luckor i katalogdatan: `docs/superpowers/tests/2026-12-29-dev-katalog-att-ratta.csv`.
+
 ## 2026-12-29 - Open 1.4.0 byggd och driftsatt på mcp-dev
 
 - `search_content`, `get_article` och `get_agent_skill` läser det index som webbplatsens bygge publicerar. Widgetarna är ombyggda.

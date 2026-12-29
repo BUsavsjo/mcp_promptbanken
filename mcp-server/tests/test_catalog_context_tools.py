@@ -486,6 +486,7 @@ class CatalogContextToolsTests(unittest.TestCase):
             payload = _get_template_payload("okand-slug", ["kommun"], track_usage=True)
 
         self.assertEqual(payload["status"], "error")
+        self.assertEqual(payload["code"], "template_not_found")
         mocked_usage.assert_called_once_with(
             event_type="prompt_get",
             outcome="not_found",
@@ -493,6 +494,13 @@ class CatalogContextToolsTests(unittest.TestCase):
             context_keys=["kommun"],
             metadata={"tool": "get_prompt"},
         )
+
+    def test_a_template_outside_every_package_gets_a_readable_area_label(self) -> None:
+        index = {"other": {"area": "anti-slop", "area_label": "Skriv utan AI-slop", "context_key": None}}
+        for area, label in (("anti-slop", "Skriv utan AI-slop"), ("eget-omrade", "Eget omrade")):
+            with self.subTest(area):
+                payload = _catalog_prompt_to_template_summary({"id": "p", "slug": "p", "title": "P", "area": area}, index)
+                self.assertEqual((payload["area"], payload["area_label"]), (area, label))
 
     def test_catalog_summary_uses_static_risk_and_output_metadata(self) -> None:
         with patch("server.mcp_server._static_skill_metadata") as mocked_metadata:

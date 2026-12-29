@@ -47,6 +47,10 @@ def check_content(client: httpx.Client, check, safe, tool, site: str) -> None:
         if found is not None:
             check(label, expected in [r["id"] for r in found["results"]])
             check(f"{query!r} länkar till {site}", all(r["url"].startswith(site) for r in found["results"] if r["kind"] != "external"))
+    for query in ("skill", "skills"):
+        every = safe(f"search_content({query!r}, skill) svarar", lambda query=query: tool("search_content", {"query": query, "kind": "skill", "limit": 20}))
+        if every is not None:
+            check(f"{query!r} ger alla skills", every["total_matches"] == len(published["skills"]))
     news = safe("search_content(news) svarar", lambda: tool("search_content", {"kind": "news"}))
     if news is not None:
         check("nyheter är AI-nyheter", bool(news["results"]) and all(r["category"] == "AI-nyheter" for r in news["results"]))
@@ -76,6 +80,7 @@ def check_content(client: httpx.Client, check, safe, tool, site: str) -> None:
         shown = answer["skill"]
         package = client.get(shown["download_url"])
         check(f"skill {skill['slug']} {shown.get('version')} = publicerat paket", package.status_code == 200 and hashlib.sha256(package.content).hexdigest() == shown["sha256"])
+        check(f"skill {skill['slug']} förklarar saknade instruktioner", bool(shown["instructions_note"]) is not shown["instructions_available"])
         check(f"skill {skill['slug']} lämnar inte instruktioner oombedd", shown["instructions"] is None)
         image = client.get(shown["image"])
         check(f"skill {skill['slug']} har bild", image.status_code == 200 and image.headers["content-type"].startswith("image/"))
@@ -83,8 +88,9 @@ def check_content(client: httpx.Client, check, safe, tool, site: str) -> None:
     if full is not None:
         single = client.get(f"{site}/skills/utredaren/SKILL.md")
         check("instruktionerna = publicerad SKILL.md", single.status_code == 200 and full["skill"]["instructions"].encode() == single.content)
-    for name, code in (("get_article", "article_not_found"), ("get_agent_skill", "skill_not_found")):
-        missing = safe(f"{name} (okänd) svarar", lambda name=name: tool(name, {"slug": "finns-inte-xyz"}))
+    for name, code in (("get_article", "article_not_found"), ("get_agent_skill", "skill_not_found"), ("get_template", "template_not_found")):
+        key = {"template_id": "00000000-0000-0000-0000-000000000000"} if name == "get_template" else {"slug": "finns-inte-xyz"}
+        missing = safe(f"{name} (okänd) svarar", lambda name=name, key=key: tool(name, key))
         if missing is not None:
             check(f"{name} okänd ger {code}", missing.get("code") == code)
 
@@ -142,7 +148,7 @@ def main(url: str) -> None:
 
         search_result = safe("search_templates svarar", lambda: tool("search_templates", {"query": "zzzz-no-such-template-987654321"}))
         if search_result is not None:
-            check("nonsenssökning ger 0 träffar", search_result.get("total_matches") == 0)
+            check("nonsenssökning ger 0 träffar och ledtråd", search_result.get("total_matches") == 0 and bool(search_result.get("hint")))
 
         unknown_pkg = safe("list_package_prompts (okänt paket) svarar", lambda: tool("list_package_prompts", {"package_slug": "finns-inte-xyz"}))
         if unknown_pkg is not None:

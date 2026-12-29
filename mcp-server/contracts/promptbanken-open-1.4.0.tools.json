@@ -1946,6 +1946,13 @@
                   "string",
                   "null"
                 ]
+              },
+              "instructions_note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why instructions cannot be given, and what to do instead."
               }
             },
             "additionalProperties": true

@@ -243,14 +243,14 @@
       node.classList.toggle("pb-failed", Boolean(failed));
       scheduleSize();
     },
-    run: function (button, promise, done, failed) {
+    run: function (button, promise, done, failed, once) {
       button.disabled = true;
       PB.status("");
-      promise.then(function () { PB.status(done); }, function () { PB.status(failed, true); })
-        .then(function () { button.disabled = false; });
+      promise.then(function () { PB.status(done); button.disabled = Boolean(once); },
+        function () { PB.status(failed, true); button.disabled = false; });
     },
     send: function (button, text) {
-      PB.run(button, PB.sendMessage(text), "Skickat till chatten.", "Kunde inte skicka. Skriv i chatten: " + text);
+      PB.run(button, PB.sendMessage(text), "Skickat till chatten.", "Kunde inte skicka. Skriv i chatten: " + text, true);
     },
     link: function (text, className, url) {
       return PB.button(text, className, function (b) {
