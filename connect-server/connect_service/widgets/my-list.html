@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptbanken – mitt</title>
+<style>
+/*PB_BASE_CSS*/
+</style>
+</head>
+<body>
+<div id="app"><p class="pb-lead">Hämtar …</p></div>
+<script>
+/*PB_BRIDGE_JS*/
+</script>
+<script>
+(function () {
+  "use strict";
+  var KIND = { prompt: "Prompt", skill: "Skill", bundle: "Bundle" };
+  var ACCESS = { owned: "Din egen", paid: "Betald, går inte att köpa ännu" };
+
+  function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : ""; }
+  function kind(item) { return item.kind === "package" ? (item.package_type ? PB.typeLabel(item.package_type) : "Paket") : own(KIND, item.kind); }
+  function version(item) { return item.version ? "version " + item.version : ""; }
+  function pieces(count) { return count === 1 ? "1 del" : count + " delar"; }
+
+  /* Varje lista: etikett, rubrik, rad under namnet, vad raden betyder och meddelandet den skickar. */
+  var LISTS = {
+    skills: {
+      label: "Mitt", title: "Mina skills", one: "skill", many: "skills",
+      summary: function (i) { return i.purpose; },
+      meta: function (i) { return [i.active === false ? "Avstängd" : "Aktiv", version(i)]; },
+      message: function (n) { return 'Visa min skill "' + n + '".'; }
+    },
+    published: {
+      label: "Katalogen", title: "Publicerade skills", one: "skill", many: "skills",
+      summary: function (i) { return i.purpose; },
+      meta: function (i) { return [i.creator && "Av " + i.creator, version(i)]; },
+      message: function (n) { return 'Berätta om skillen "' + n + '" i Promptbankens katalog.'; }
+    },
+    library: {
+      label: "Mitt", title: "Mitt bibliotek", one: "sparad", many: "sparade",
+      summary: function (i) { return i.summary; },
+      meta: function (i) {
+        return [kind(i), i.follow_status === "unpublished" ? "Inte längre publicerad" : i.is_library_reference ? "Du följer originalet" : "Din egen",
+          i.updated_since_followed && "Uppdaterad"];
+      },
+      message: function (n) { return 'Visa "' + n + '" i mitt bibliotek.'; }
+    },
+    bundles: {
+      label: "Mitt", title: "Mina bundles", one: "bundle", many: "bundles",
+      summary: function (i) { return i.summary; },
+      meta: function (i) { return [typeof i.item_count === "number" && pieces(i.item_count)]; },
+      message: function (n) { return 'Visa min bundle "' + n + '".'; }
+    },
+    catalog: {
+      label: "Katalogen", title: "I Promptbankens katalog", one: "träff", many: "träffar",
+      summary: function (i) { return i.summary; },
+      meta: function (i) { return [kind(i), own(ACCESS, i.access)]; },
+      message: function (n) { return 'Berätta om "' + n + '" i Promptbankens katalog.'; }
+    },
+    submissions: {
+      label: "Mitt", title: "Mina inskick", one: "inskick", many: "inskick",
+      summary: function (i) { return i.feedback; },
+      meta: function (i) { return [i.status, kind(i), version(i)]; },
+      message: function (n) { return 'Hur går det med mitt inskick "' + n + '"?'; }
+    }
+  };
+
+  function which(data) {
+    var first = data.items[0] || {};
+    if (data.addable_products) return "bundles";
+    if (first.submission_id) return "submissions";
+    if (first.source === "creator_skill") return "skills";
+    if (first.source === "promptbanken_catalog") return "published";
+    return first.access ? "catalog" : "library";
+  }
+
+  PB.onData(function (data) {
+    if (!data || !Array.isArray(data.items)) {
+      PB.notice("Kunde inte visa listan. Svaret finns i chatten.", "Mitt");
+      return;
+    }
+    if (!data.items.length) {
+      PB.notice(data.message || (data.addable_products ? "Du har inga bundles ännu." : "Här finns inget att visa."), "Mitt");
+      return;
+    }
+    var name = which(data);
+    var list = LISTS[name];
+    var items = data.items.filter(function (item) { return item && (item.title || item.name); });
+    var count = items.length + " " + (items.length === 1 ? list.one : list.many) + ".";
+    var card = PB.card(list.label, list.title, data.next_cursor ? "De " + items.length + " första träffarna." : count);
+    card.append(PB.list(items.map(function (item) {
+      var title = item.title || item.name;
+      return PB.row({ title: title, summary: list.summary(item), meta: list.meta(item).filter(Boolean).join(" · ") }, function (button) {
+        PB.send(button, list.message(title));
+      });
+    }), PB.ui(name + ":" + items.map(function (item) { return item.submission_id || item.id; }).join())));
+    PB.show(card);
+  });
+  PB.start(function () { PB.notice("Innehållet visas i chatten.", "Mitt"); });
+})();
+</script>
+</body>
+</html>

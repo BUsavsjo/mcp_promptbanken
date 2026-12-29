@@ -16,10 +16,11 @@ from starlette.routing import Route
 from connect_service.data import ConnectWriteError
 from connect_service.personal import PersonalError
 from connect_service.supports import SupportCatalog
+from connect_service import widgets
 from connect_service import work_layer as wl
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_VERSION = "0.7.0"
+SERVER_VERSION = "0.8.0"
 
 tool_logger = logging.getLogger("connect.tools")
 _SAFE_TARGET = re.compile(r"^(?:skill:|mitt:|katalog:)?[a-z0-9][a-z0-9-]{0,63}$")
@@ -342,9 +343,10 @@ def create_app(
     if tool_profile not in TOOL_PROFILES:
         raise ValueError(f"Okänd verktygsprofil: {tool_profile}")
     layer = work_layer or wl.WorkLayer(SupportCatalog(), library)  # type: ignore[arg-type]
-    exposed_tools = _tool_definitions(tool_profile)
+    exposed_tools = [widgets.with_widget(tool) for tool in _tool_definitions(tool_profile)]
     exposed_names = {str(tool["name"]) for tool in exposed_tools}
     parsed_resource = urlparse(resource_url)
+    widget_domain = f"{parsed_resource.scheme}://{parsed_resource.netloc}"
     app_host = parsed_resource.netloc.replace("connect-dev.", "dev.").replace("connect.", "app.")
     share_base_url = f"{parsed_resource.scheme}://{app_host}/delning/?s="
 
@@ -411,7 +413,7 @@ def create_app(
                     "id": request_id,
                     "result": {
                         "protocolVersion": version,
-                        "capabilities": {"tools": {}, "prompts": {}},
+                        "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
                         "serverInfo": {"name": "promptbanken-connect", "version": SERVER_VERSION},
                         "instructions": wl.SERVER_INSTRUCTIONS,
                     },
@@ -420,6 +422,15 @@ def create_app(
 
         if method == "tools/list":
             return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": {"tools": _personal_tool_list(layer, token, exposed_tools)}})
+
+        if method == "resources/list":
+            return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": {"resources": widgets.list_resources(widget_domain)}})
+
+        if method == "resources/read":
+            resource = widgets.read_resource(params.get("uri") if isinstance(params, Mapping) else None, widget_domain)
+            if resource is None:
+                return _error(request_id, -32002, "Resursen finns inte.")
+            return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": resource})
 
         if method == "prompts/list":
             return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": {"prompts": prompt_list(token)}})

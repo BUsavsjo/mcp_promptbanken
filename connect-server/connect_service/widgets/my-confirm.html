@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptbanken – godkänn ändring</title>
+<style>
+/*PB_BASE_CSS*/
+.text { margin: 0; white-space: pre-wrap; font: 14px/1.5 var(--pb-font); }
+</style>
+</head>
+<body>
+<div id="app"><p class="pb-lead">Hämtar …</p></div>
+<script>
+/*PB_BRIDGE_JS*/
+</script>
+<script>
+(function () {
+  "use strict";
+  var el = PB.el;
+  /* Serverns text slutar med en fråga: "Vill du spara det?" */
+  var QUESTION = /\s*Vill du ([^?]*)\?\s*$/;
+  var DONE = { saved: "Sparat", submitted: "Skickat till granskning", withdrawn: "Tillbakadraget", deleted: "Borttaget" };
+  var ANSWERED = "Du har svarat i chatten.";
+
+  function renderPreview(data) {
+    var text = String(data.confirm_text);
+    var asked = QUESTION.exec(text);
+    var what = text.replace(QUESTION, "");
+    var verb = asked && /^spara/.test(asked[1]) ? "Ja, spara" : asked && /^skicka/.test(asked[1]) ? "Ja, skicka" : "Ja, gör det";
+    var state = PB.ui("confirm:" + data.will_become_version + ":" + text);
+    var card = PB.card("Inget är ändrat ännu", asked ? "Vill du " + asked[1] + "?" : "Stämmer det här?", null);
+    card.append(el("p", null, what));
+    if (data.note) card.append(el("p", "pb-small", data.note));
+
+    var buttons = [];
+    function lock(locked) { buttons.forEach(function (button) { button.disabled = locked; }); }
+    function answer(message) {
+      lock(true);
+      PB.status("");
+      PB.sendMessage(message).then(function () {
+        state.answered = true;
+        PB.status("Skickat till chatten.");
+        PB.saveUi();
+      }, function () {
+        lock(false);
+        PB.status("Kunde inte skicka. Svara ja eller nej i chatten.", true);
+      });
+    }
+    /* Svaret säger vad det gäller, så att ett ja aldrig hamnar på fel förslag. */
+    buttons.push(
+      PB.button("Nej", "pb-secondary", function () { answer("Nej, låt bli: " + what); }),
+      PB.button(verb, "pb-primary", function () { answer(verb + ": " + what); })
+    );
+    card.append(PB.actions(buttons[0], buttons[1]));
+    if (data.skill_md) {
+      var panel = el("div", "pb-details");
+      panel.append(el("pre", "text", data.skill_md));
+      var toggle = PB.toggle(state, "Visa hela innehållet", "Dölj innehållet", panel);
+      toggle.className = "pb-more";
+      card.append(toggle, panel);
+    }
+    PB.show(card);
+    if (state.answered) { lock(true); PB.status(ANSWERED); }
+  }
+
+  function renderStopped(title, reasons) {
+    var card = PB.card("Inget är sparat", title, null);
+    var list = el("ul");
+    list.style.paddingLeft = "20px";
+    reasons.forEach(function (reason) { list.append(el("li", null, reason)); });
+    if (reasons.length) card.append(list);
+    PB.show(card);
+  }
+
+  function strings(value) { return Array.isArray(value) ? value.filter(function (v) { return typeof v === "string"; }) : []; }
+
+  PB.onData(function (data) {
+    var status = data && data.status;
+    if (status === "preview" && data.confirm_text) { renderPreview(data); return; }
+    if (Object.prototype.hasOwnProperty.call(DONE, status) && data.verified === true) {
+      PB.show(PB.card("Klart", DONE[status], String(data.saved_text || "").replace(/^(Sparat\.|Klart\.|Skickat till granskning:)\s*/, "").replace(/\s*Gransknings-id: [0-9a-f-]+\./, "")));
+      return;
+    }
+    if (status === "blocked") { renderStopped("Förslaget verkar innehålla känsliga uppgifter", strings(data.privacy_findings)); return; }
+    if (status === "invalid") { renderStopped("Något behöver rättas först", strings(data.errors)); return; }
+    if (status === "unchanged") { PB.notice("Det gäller redan. Inget har ändrats.", "Mitt"); return; }
+    PB.notice("Kunde inte visa ändringen. Svaret finns i chatten.", "Mitt");
+  });
+  PB.start(function () { PB.notice("Svaret finns i chatten.", "Mitt"); });
+})();
+</script>
+</body>
+</html>

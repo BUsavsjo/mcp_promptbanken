@@ -339,7 +339,7 @@ def test_initialize_announces_instructions_and_negotiates_version(library):
     result = call(client, "initialize", {"protocolVersion": "2025-03-26"}).json()["result"]
     assert result["protocolVersion"] == "2025-03-26"
     assert "get_connect_context" in result["instructions"]
-    assert result["capabilities"] == {"tools": {}, "prompts": {}}
+    assert result["capabilities"] == {"tools": {}, "prompts": {}, "resources": {}}
     assert call(client, "initialize", {"protocolVersion": "1999-01-01"}).json()["result"]["protocolVersion"] == "2025-06-18"
 
 

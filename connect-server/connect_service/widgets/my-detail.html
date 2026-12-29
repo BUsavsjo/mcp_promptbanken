@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promptbanken – min skill, prompt eller bundle</title>
+<style>
+/*PB_BASE_CSS*/
+.text { margin: 0; white-space: pre-wrap; font: 14px/1.5 var(--pb-font); }
+</style>
+</head>
+<body>
+<div id="app"><p class="pb-lead">Hämtar …</p></div>
+<script>
+/*PB_BRIDGE_JS*/
+</script>
+<script>
+(function () {
+  "use strict";
+  var el = PB.el;
+
+  function meta(parts) { return el("p", "pb-meta", parts.filter(Boolean).join(" · ")); }
+
+  function textPanel(text) {
+    var panel = el("div", "pb-details");
+    panel.append(el("pre", "text", text));
+    return panel;
+  }
+
+  function message(text, label) {
+    return PB.button(label, "pb-primary", function (button) { PB.send(button, text); });
+  }
+
+  function renderSkill(skill) {
+    var old = skill.current_version && skill.current_version !== skill.version;
+    var off = skill.is_active === false;
+    var card = PB.card("Min skill", skill.name, skill.description);
+    card.append(meta([off ? "Avstängd" : "Aktiv", "version " + skill.version + (old ? " (nu gäller " + skill.current_version + ")" : ""),
+      skill.files && skill.files.length && (skill.files.length === 1 ? "1 fil" : skill.files.length + " filer")]));
+    if (skill.use_when) card.append(el("strong", null, "Används när"), el("p", null, skill.use_when));
+    var text = skill.skill_md || skill.instructions;
+    var panel = text ? textPanel(text) : "";
+    var name = '"' + skill.name + '".';
+    card.append(PB.actions(
+      text ? PB.toggle(PB.ui("skill:" + skill.id + ":" + skill.version), "Visa innehållet", "Dölj innehållet", panel) : "",
+      /* En äldre version kan inte användas direkt; den återställs i samtalet. */
+      old ? message("Gå tillbaka till version " + skill.version + " av min skill " + name, "Gå tillbaka hit")
+        : off ? message("Slå på min skill " + name, "Slå på") : message("Använd min skill " + name, "Använd")
+    ), panel);
+    PB.show(card);
+  }
+
+  function renderPrompt(prompt) {
+    var card = PB.card("Mitt bibliotek", prompt.title, prompt.summary);
+    card.append(meta([prompt.is_library_reference ? "Du följer originalet" : "Din egen prompt"]));
+    if (!prompt.content) {
+      card.append(el("p", null, "Originalet är inte längre publicerat, så texten går inte att visa."));
+      PB.show(card);
+      return;
+    }
+    var panel = textPanel(prompt.content);
+    card.append(PB.actions(
+      PB.toggle(PB.ui("prompt:" + prompt.id), "Visa texten", "Dölj texten", panel),
+      message('Använd "' + prompt.title + '" från mitt bibliotek.', "Använd")
+    ), panel);
+    PB.show(card);
+  }
+
+  function renderBundle(bundle) {
+    var items = bundle.items.filter(function (item) { return item && item.name; });
+    var card = PB.card("Min bundle", bundle.title, bundle.summary);
+    card.append(meta([items.length === 1 ? "1 del" : items.length + " delar"]));
+    if (bundle.note) card.append(el("p", "pb-small", bundle.note));
+    if (items.length) {
+      card.append(PB.list(items.map(function (item) {
+        var skill = item.kind === "skill";
+        return PB.row({
+          title: item.name,
+          meta: [skill ? "Skill" : "Prompt", item.version && "version " + item.version, item.published ? "Publicerad" : "Inte publicerad"].filter(Boolean).join(" · ")
+        }, function (button) {
+          PB.send(button, skill ? 'Visa min skill "' + item.name + '".' : 'Visa "' + item.name + '" i mitt bibliotek.');
+        });
+      }), PB.ui("bundle:" + bundle.id)));
+    }
+    PB.show(card);
+  }
+
+  PB.onData(function (data) {
+    if (data && data.prompt && data.prompt.title) renderPrompt(data.prompt);
+    else if (data && data.source === "creator_skill") renderSkill(data);
+    else if (data && data.title && Array.isArray(data.items)) renderBundle(data);
+    else PB.notice("Kunde inte visa innehållet. Svaret finns i chatten.", "Mitt");
+  });
+  PB.start(function () { PB.notice("Innehållet visas i chatten.", "Mitt"); });
+})();
+</script>
+</body>
+</html>
