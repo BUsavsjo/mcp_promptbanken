@@ -6,7 +6,7 @@
 - Mallar utanför paket får ett läsbart områdesnamn i stället för slug.
 - `get_template` svarar `template_not_found`, mallsökning utan träff ger en ledtråd och `get_agent_skill` förklarar varför instruktioner saknas.
 - En knapp som skickat till chatten går inte att trycka på igen. Nekas sändningen går det att försöka på nytt.
-- Kvar är luckor i katalogdatan: `docs/superpowers/tests/2026-12-29-dev-katalog-att-ratta.csv`.
+- Kvar är luckor i katalogdatan: 82 mallar utan säkerhetsexempel, 29 utan paket, 26 med obligatoriska val utan alternativ. Lista med id finns lokalt (CSV checkas inte in).
 
 ## 2026-12-29 - Open 1.4.0 byggd och driftsatt på mcp-dev
 
